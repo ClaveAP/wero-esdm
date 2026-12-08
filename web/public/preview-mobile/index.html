@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f9f9f5">
+<meta name="robots" content="noindex">
+<title>Wero · Aplikasi warga</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./atlas/ui.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<div class="phone">
+  <header><a href="#beranda" aria-label="Wero, beranda"><img src="./wordmark.webp" alt="Wero"></a><div class="header-end"><span class="demo"><i></i>Simulasi</span><a href="#notifikasi" class="circle" aria-label="Buka notifikasi" data-icon="bell"></a></div></header>
+  <main id="content" tabindex="-1"></main>
+  <button id="tera-launcher" class="tera-launcher" type="button" aria-haspopup="dialog" aria-controls="tera-dialog" hidden>
+    <img src="./atlas/tera-sapa.svg" alt="" width="39" height="39"><span>Tanya Tera</span>
+  </button>
+  <nav aria-label="Navigasi utama">
+    <a href="#beranda" data-icon="home" aria-label="Beranda"><span>Beranda</span></a><a href="#peta" data-icon="map" aria-label="Peta"><span>Peta</span></a><a href="#explore" class="explore-tab" data-icon="compass" aria-label="Explore"><span>Explore</span></a><a href="#komunitas" data-icon="people" aria-label="Komunitas"><span>Komunitas</span></a><a href="#profil" data-icon="user" aria-label="Profil"><span>Profil</span></a>
+  </nav>
+</div>
+<dialog id="tera-dialog" class="tera-dialog" aria-labelledby="tera-title">
+  <div class="tera-dialog-head">
+    <img src="./atlas/tera-sapa.svg" alt="" width="55" height="55">
+    <div><h2 id="tera-title">Tanya Tera</h2><p>Asisten Wero · Simulasi</p></div>
+    <button type="button" id="tera-close" autofocus aria-label="Tutup Tanya Tera">×</button>
+  </div>
+  <div class="tera-dialog-body">
+    <p class="tera-intro">Mau cari peta offline, kabar Merapi, atau bantuan?</p>
+    <div class="tera-topics" role="group" aria-label="Topik yang bisa ditanyakan">
+      <button type="button" data-tera-topic="0">Peta offline</button>
+      <button type="button" data-tera-topic="2">Status Merapi</button>
+      <button type="button" data-tera-topic="1">Bantuan warga</button>
+    </div>
+    <div id="tera-log" class="tera-log" role="log" aria-live="polite"></div>
+  </div>
+  <form id="tera-form" class="tera-form">
+    <label for="tera-question">Pertanyaan untuk Tera</label>
+    <div><input id="tera-question" type="text" placeholder="Contoh: cara simpan peta?" required maxlength="160" autocomplete="off">
+    <button type="submit" aria-label="Kirim pertanyaan">↑</button></div>
+  </form>
+</dialog>
+</body></html>
