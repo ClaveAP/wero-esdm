@@ -539,3 +539,23 @@ async function saveMap() {
 }
 render();
 readyWorker().then(()=>askWorker('status')).then(result=>{saved=result;if(route()==='koneksi' && offlineDemo==='unduh' && !saved) { saveMap().then(render); } else if(route()==='profil' || route()==='koneksi' || !navigator.onLine) render(); else syncButtons()}).catch(()=>{});
+
+function resetTeraGaze() {
+  teraLauncher.style.removeProperty('--look-x');
+  teraLauncher.style.removeProperty('--look-y');
+}
+
+document.addEventListener('pointermove', event => {
+  if (teraLauncher.hidden || teraDialog.open || event.pointerType !== 'mouse') return;
+  const head = teraLauncher.querySelector('.tera-head-window').getBoundingClientRect();
+  const x = event.clientX - (head.left + head.width / 2);
+  const y = event.clientY - (head.top + head.height / 2);
+  const distance = Math.hypot(x, y);
+  if (distance > 150) return resetTeraGaze();
+  const scale = 3 / Math.max(20, distance);
+  teraLauncher.style.setProperty('--look-x', x * scale + 'px');
+  teraLauncher.style.setProperty('--look-y', y * scale + 'px');
+});
+document.documentElement.addEventListener('pointerleave', resetTeraGaze);
+window.addEventListener('blur', resetTeraGaze);
+window.addEventListener('hashchange', resetTeraGaze);

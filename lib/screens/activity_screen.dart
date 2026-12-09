@@ -11,6 +11,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_bottom_navigation.dart';
 import '../widgets/app_header.dart';
+import '../widgets/tera_assistant_launcher.dart';
 import 'activity/widgets/condition_summary_banner.dart';
 import 'activity/widgets/local_community_section.dart';
 import 'activity/widgets/quick_access_bar.dart';
@@ -110,44 +111,10 @@ class ActivityScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: const AppBottomNavigation(currentTab: AtlasTab.home),
-      floatingActionButton: _TeraAssistantButton(
+      floatingActionButton: TeraAssistantLauncher(
         onPressed: () => context.push(AppRoutes.assistant),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-    );
-  }
-}
-
-class _TeraAssistantButton extends StatelessWidget {
-  const _TeraAssistantButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FloatingActionButton.extended(
-      heroTag: 'tera-assistant',
-      onPressed: onPressed,
-      backgroundColor: AppColors.primaryNavy,
-      foregroundColor: AppColors.surfaceWhite,
-      elevation: 4,
-      icon: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Image.asset(
-          'assets/images/atlas/tera-sapa.webp',
-          width: 36,
-          height: 36,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-      ),
-      label: Text(
-        'Tanya Tera',
-        style: AppTextStyles.label.copyWith(
-          color: AppColors.surfaceWhite,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }
