@@ -100,6 +100,7 @@ function responseDesk() {
   return back+heading('Meja posko','Simulasi peran posko dan relawan di perangkat ini.')+
     '<section class="drill-card"><small>Antrean simulasi</small><h2>'+(stage<0?'Belum ada permintaan':need)+'</h2><p>'+
     (stage<0?'Buat SOS contoh dari layar warga.':stage===0?(assigned?'Tugas ditawarkan ke Tim 2. Menunggu konfirmasi relawan.':'Menunggu penugasan dari posko.'):steps[stage])+'</p>'+
+    (stage>=0 ? '<p>Patokan penjemputan: '+escapeHTML(sosPlace)+'</p>' : '')+
     (stage>=0 && next?'<button class="btn" data-dispatch>'+next+'</button>':'')+
     '<a class="textlink" href="'+caseRoute()+'">'+(stage<0?'Buat SOS contoh':'Lihat status warga')+' →</a></section>';
 }

@@ -13,7 +13,10 @@ const back = '<a class="back" href="#beranda">'+icon('back')+'Beranda</a>';
 const steps = ['Tercatat di posko','Tim 2 menerima tugas','Tim 2 sudah berangkat','Pendampingan selesai'];
 const needs = ['Kendaraan aksesibel','Pendamping evakuasi','Transportasi keluarga'];
 let stage = Number(sessionStorage.getItem('wero-demo-stage') ?? -1);
-let need = needs[Number(sessionStorage.getItem('wero-demo-need'))] || needs[0];
+const unspecifiedNeed = 'Jenis bantuan belum disebutkan';
+const defaultSosPlace = 'Balai dusun (contoh)';
+let need = needs[sessionStorage.getItem('wero-demo-need') ?? ''] ?? unspecifiedNeed;
+let sosPlace = sessionStorage.getItem('wero-demo-place') || defaultSosPlace;
 let saved = false, saving = false, saveMessage = '', worker;
 let mapZoom = 0;
 let selected = 'hall', filter = 'Semua', chatTopic = -1, communityTab = 'Semua';
@@ -31,20 +34,26 @@ function mapLayer(items, mini) {
     return mini?'<span '+attr+'>'+icon(p.type)+'</span>':'<button '+attr+' aria-label="'+p.name+'" aria-pressed="'+(p.id===selected)+'" data-point="'+p.id+'">'+icon(p.type)+(p.type==='health'?'':'<span class="pin-caption" aria-hidden="true">'+p.cat+'</span>')+'</button>';
   }).join('')+'</div><span class="map-stamp">Denah simulasi</span>';
 }
+function sosShortcut() {
+  const label = stage < 0 ? 'SOS · Butuh bantuan darurat' : 'Lihat status bantuan';
+  const detail = stage >= 0 ? steps[stage] : navigator.onLine ? 'Simulasi' : 'SOS belum terkirim';
+  return `<a class="sos-shortcut ${stage < 0 ? 'sos-ready' : ''}" href="${caseRoute()}">
+    ${icon('alert')}<span><strong>${label}</strong><small>${detail}</small></span>${icon('chevron')}
+  </a>`;
+}
+
 function home() {
   const area = getSavedMonitoringArea() ?? monitoringAreas[0];
-  const assistLabel = stage < 0 ? 'Minta bantuan' : 'Bantuan saya';
-  const assistDetail = stage < 0 ? 'Pendampingan evakuasi' : steps[stage];
   const recent = myReports[0] || demoReports[0];
   return `<div class="resident-home home-dashboard">
     <div class="home-heading">
       <h1>Beranda</h1>
       <a class="home-area" href="#wilayah-pantauan">${icon('pin')} ${area.name} ${icon('chevron')}</a>
     </div>
+    ${sosShortcut()}
     <section aria-label="Pantauan gunung api">${volcanoCard()}</section>
     <section class="home-essentials" aria-labelledby="home-essentials-title">
-      <h2 id="home-essentials-title">Peta dan bantuan</h2>
-      <div class="home-tool-grid">
+      <h2 id="home-essentials-title">Peta dan kesiapsiagaan</h2>
         <div class="home-map">
           <a href="#peta" class="home-map-link">
             <h3>Peta desa ${icon('chevron')}</h3>
@@ -52,12 +61,6 @@ function home() {
           </a>
           ${saveButton()}
         </div>
-        <a class="home-help" href="${caseRoute()}">
-          <img class="help-guide" src="./atlas/tera-pandu.svg" alt="">
-          <h3>${assistLabel}</h3><p>${assistDetail}</p>
-          <span class="home-help-arrow">${icon('arrow')}</span>
-        </a>
-      </div>
       ${feedback()}
       ${row('alert','Peta siaga','Coba peringatan dan panduan gempa','#siaga')}
       ${row('family','Saya aman','Kabari kontak keluarga pilihanmu','#aman')}
@@ -92,6 +95,7 @@ function mapPage() {
       </div>
     </section>
     <section class="map-locations" aria-labelledby="locations-title">
+      ${sosShortcut()}
       <h2 id="locations-title">Lokasi di denah</h2>
       <div class="map-location-list">
         ${points.map(item => `<button type="button" class="location-choice ${item.type}" data-point="${item.id}" aria-pressed="${item.id === point.id}">
@@ -223,8 +227,29 @@ function notificationSettings() {
 function report() {
   return back+heading('Laporan gunung api',currentArea().location)+volcanoCard(true);
 }
+let sosReturnTab = 'beranda';
+let sosSendInterrupted = false;
+
+function sosConnectionMessage() {
+  if (!navigator.onLine) return 'SOS belum terkirim. Sambungkan internet untuk mencoba lagi.';
+  if (sosSendInterrupted) return 'SOS belum terkirim. Tekan Kirim SOS untuk mencoba lagi.';
+  return '';
+}
+
 function requestForm() {
-  return back+heading('Minta bantuan','Coba alur permintaan privat ke posko desa.')+'<form id="request"><label for="need">Apa yang dibutuhkan?</label><select id="need">'+needs.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select><label for="place">Patokan penjemputan</label><input id="place" required maxlength="120" value="Balai dusun (contoh)"><p class="small space">Gunakan patokan contoh. Permintaan simulasi hanya diproses di perangkat ini.</p><button class="btn">Kirim permintaan simulasi</button></form>';
+  const backLabel = sosReturnTab === 'peta' ? 'Peta' : 'Beranda';
+  return `<a class="back" href="#${sosReturnTab}">${icon('back')}${backLabel}</a>
+    ${heading('Konfirmasi SOS','Periksa kebutuhan dan patokan penjemputan.')}
+    <form id="request">
+      <label for="place">Patokan penjemputan</label>
+      <input id="place" required maxlength="120" value="${defaultSosPlace}">
+      <label for="need">Jenis bantuan (opsional)</label>
+      <select id="need"><option value="">Lewati</option>${needs.map((need, index) => `<option value="${index}">${need}</option>`).join('')}</select>
+      <p class="small space">Gunakan patokan contoh. SOS simulasi hanya tersimpan di sesi browser ini.</p>
+      <p id="sos-connection" role="status">${sosConnectionMessage()}</p>
+      <button type="submit" class="btn">Kirim SOS</button>
+      <a class="btn light" href="#${sosReturnTab}">Batal</a>
+    </form>`;
 }
 function statusPage() {
   if(stage<0) return back+heading('Bantuan saya','Belum ada permintaan dalam sesi ini.')+'<a class="btn" href="#minta">Coba minta bantuan</a>';
@@ -383,10 +408,19 @@ function render() {
   if (teraDialog.open && (teraLauncher.hidden || teraDialog.dataset.screen !== page)) closeTera();
 
   document.querySelector('.phone').classList.toggle('is-disconnected',showOffline);
-  if(showOffline) { main.innerHTML=disconnected(); return; }
+  if (showOffline) {
+    main.innerHTML = disconnected();
+    if (page === 'beranda') {
+      main.querySelector('.connection section').insertAdjacentHTML('beforeend', sosShortcut());
+    }
+    return;
+  }
   const missing = !Object.hasOwn(screens, page);
   document.querySelector('.phone').classList.toggle('is-lost', missing);
   if (missing) { main.innerHTML = missingPage(); return; }
+  if (page === 'minta' && previousScreen !== 'minta') {
+    sosReturnTab = previousScreen === 'peta' ? 'peta' : 'beranda';
+  }
   previousScreen = page;
   main.innerHTML = (!navigator.onLine?'<p class="offline-note">Perangkat offline · Tampilan tersimpan</p>':'')+(screens[page]||home)();
   const detailArt = {minta:'tera-pandu',status:stage < 0?'tera-tunggu':'tera-pandu',notifikasi:'tera',chat:'tera-sapa','pengaturan-notif':'tera','buat-laporan':'tera-pandu','wilayah-pantauan':'tera-sapa'};
@@ -503,16 +537,35 @@ main.addEventListener('submit',event=>{
     return saveResidentReport(event.target);
   }
   if (event.target.matches('[data-local-form]')) return;
-  const place=document.querySelector('#place');
+  if (event.target.id !== 'request' || stage >= 0) return;
+  if (!navigator.onLine) {
+    sosSendInterrupted = true;
+    main.querySelector('#sos-connection').textContent = sosConnectionMessage();
+    return;
+  }
+  const place=event.target.querySelector('#place');
   if(!place.value.trim()){place.setCustomValidity('Isi patokan contoh.');place.reportValidity();place.setCustomValidity('');return}
-  const choice=document.querySelector('#need').value;
-  need=needs[Number(choice)];stage=0;
+  const choice=event.target.querySelector('#need').value;
+  need = needs[choice] ?? unspecifiedNeed;
+  sosPlace = place.value.trim();
+  sosSendInterrupted = false;
+  stage=0;
   sessionStorage.removeItem('wero-drill-assigned');
+  sessionStorage.setItem('wero-demo-place', sosPlace);
   sessionStorage.setItem('wero-demo-need',choice);sessionStorage.setItem('wero-demo-stage',stage);
   location.hash='status';
 });
 window.addEventListener('hashchange',()=>{main.dataset.enter='';render();main.scrollTop=0;main.focus({preventScroll:true})});
-window.addEventListener('online',render);window.addEventListener('offline',render);
+function updateConnection() {
+  const sosNotice = main.querySelector('#sos-connection');
+  if (sosNotice) {
+    sosNotice.textContent = sosConnectionMessage();
+    return;
+  }
+  render();
+}
+window.addEventListener('online',updateConnection);
+window.addEventListener('offline',updateConnection);
 function askWorker(action) {
   return new Promise((resolve,reject)=>{
     const pipe=new MessageChannel();

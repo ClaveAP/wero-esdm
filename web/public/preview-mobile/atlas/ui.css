@@ -43,6 +43,28 @@ body .phone,.phone:has(main),.phone main,.phone.is-account main{background:var(-
 .home-brief,.profile-link,.rowlink{border-radius:0}
 .home-brief img,.home-brief-thumb,.profile-icon,.tile{border-radius:12px;background:var(--leaf)}
 .home-briefs .home-brief{min-height:67px}
+.sos-shortcut {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  margin: 0 0 14px;
+  padding: 9px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+.sos-shortcut.sos-ready {
+  border-color: #ab2a26;
+  background: #ab2a26;
+  color: #fff;
+}
+.sos-shortcut strong,
+.sos-shortcut small { display: block; }
+.sos-shortcut small { font-size: 11px; }
+.sos-shortcut .ico { width: 100%; }
 .tera-launcher {
   bottom:calc(87px + env(safe-area-inset-bottom));
   flex-direction:column;
