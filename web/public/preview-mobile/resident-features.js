@@ -201,6 +201,7 @@ function nationalBulletins() {
         return [...feed.querySelectorAll('item')].map(item => ({
           title:item.querySelector('title')?.textContent,
           date:new Date(item.querySelector('pubDate')?.textContent),
+          link:item.querySelector('link')?.textContent?.trim(),
           description:item.querySelector('description')?.textContent
         })).filter(item => item.title && Number.isFinite(item.date.getTime())).sort((a,b)=>b.date-a.date);
       }).catch(() => { newsRequest = null; return null; });
@@ -247,11 +248,16 @@ function forecastCard(compact) {
     const dayLabel = new Date(day+'T12:00:00+07:00').toLocaleDateString('id-ID',{
       day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Jakarta'
     });
-    card.querySelector('h2').textContent = day === today ? 'Prakiraan hari ini' : 'Prakiraan '+dayLabel;
+    const title = day < today ? 'Arsip prakiraan' : 'Prakiraan';
+    card.querySelector('h2').textContent = day === today ? 'Prakiraan hari ini' : title+' '+dayLabel;
     const symbol = skySymbol(current);
     card.querySelector('.forecast-symbol').innerHTML = icon(symbol);
     card.dataset.sky = symbol;
     const strip = weatherElement('ul', 'forecast-grid');
+    if (!compact) {
+      strip.tabIndex = 0;
+      strip.setAttribute('aria-label', 'Prakiraan per jam, geser untuk melihat jam berikutnya');
+    }
     const start = Math.max(0, Math.min(slots.indexOf(current), slots.length - 3));
     const visible = compact ? slots.slice(start,start+3) : slots;
     for (const slot of visible) {
@@ -282,6 +288,69 @@ function bulletinTime(date) {
   })+' WIB');
   time.dateTime = date.toISOString();
   return time;
+}
+
+const regionalWeather = {
+  'merapi-sleman': {regency: /\bsleman\b/i, province: /yogyakarta|jogjakarta/i},
+  'semeru-lumajang': {regency: /\blumajang\b/i, province: /jawa timur/i},
+  'marapi-agam': {regency: /\bagam\b/i, province: /sumatera barat|sumatra barat/i},
+};
+
+async function regionalAlertDetail(item, region) {
+  // Accept only the official detail URLs advertised by BMKG's Indonesian feed.
+  if (!/^https:\/\/www\.bmkg\.go\.id\/alerts\/nowcast\/id\/[\w-]+_alert\.xml$/i.test(item.link ?? '')) return null;
+  try {
+    const response = await fetch(item.link, {signal: AbortSignal.timeout(6500)});
+    if (!response.ok) return null;
+    const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+    const value = (node, tag) => node.querySelector(tag)?.textContent.trim() ?? '';
+    if (value(xml, 'status') !== 'Actual' || value(xml, 'scope') !== 'Public' ||
+        !['Alert', 'Update'].includes(value(xml, 'msgType'))) return null;
+
+    for (const info of xml.querySelectorAll('info')) {
+      const start = new Date(value(info, 'effective'));
+      const end = new Date(value(info, 'expires'));
+      if (!(start <= new Date() && end > new Date())) continue;
+      const areas = [...info.querySelectorAll('areaDesc')]
+        .map(node => node.textContent.trim())
+        .filter(name => region.regency.test(name));
+      const title = value(info, 'event') || value(info, 'headline');
+      if (!areas.length || !title) continue;
+      return {title, areas, start, end, instruction: value(info, 'instruction'), link: item.link};
+    }
+  } catch {
+    // Without the official area and expiry, leave this slot empty.
+  }
+  return null;
+}
+
+async function mountRegionalAlert(slot, area) {
+  const region = regionalWeather[area.id];
+  if (!region) return;
+  const items = await nationalBulletins();
+  const candidates = (items ?? []).filter(item => region.province.test(item.title)).slice(0, 3);
+  const details = await Promise.all(candidates.map(item => regionalAlertDetail(item, region)));
+  const alert = details.filter(item => item && item.end > new Date())
+    .sort((a,b) => b.start - a.start)[0];
+  if (!slot.isConnected || !alert) return;
+
+  const card = weatherElement('section', 'regional-alert');
+  const until = bulletinTime(alert.end);
+  until.prepend('Berlaku sampai ');
+  const source = weatherElement('a', 'textlink', 'Buka peringatan BMKG ↗');
+  source.href = alert.link;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  card.append(
+    weatherElement('p', 'regional-alert-source', 'Peringatan aktif · BMKG'),
+    weatherElement('h2', '', alert.title),
+    weatherElement('p', '', alert.areas.join(' · ')),
+    until,
+  );
+  if (alert.instruction) card.append(weatherElement('p', '', alert.instruction));
+  card.append(source);
+  slot.replaceChildren(card);
+  setTimeout(() => card.remove(), alert.end - Date.now());
 }
 
 function nationalCard(compact) {
@@ -325,6 +394,7 @@ function mountNews(page) {
   const approved = myReports.filter(report => report.review === 'approved');
   const articles=approved.map(r=>{const a=document.createElement('article');a.className='resident-editor';a.innerHTML='<small></small><h3></h3><p></p>';a.firstChild.textContent='Kabar warga · '+r.author+' · '+new Date(r.created).toLocaleDateString('id-ID');a.querySelector('h3').textContent=r.location;a.querySelector('p').textContent=r.note;return a;});
   if (page === 'explore') {
+    mountRegionalAlert(main.querySelector('[data-regional-alert]'), currentArea());
     main.querySelector('.explore-stream').after(weather, national, ...articles);
     const pending=myReports.filter(r=>r.review==='pending');
     if(pending.length){const desk=document.createElement('details');desk.className='resident-editor';desk.innerHTML='<summary>Simulasi admin · Antrean redaksi</summary>';for(const r of pending){const line=document.createElement('p');line.textContent=r.location+' — '+r.note;desk.append(line);for(const [label,state] of [['Setujui','approved'],['Tolak','rejected']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{r.review=state;persistReports();render();};desk.append(b);}}national.after(desk);}

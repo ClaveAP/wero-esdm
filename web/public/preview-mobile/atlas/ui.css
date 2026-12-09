@@ -211,6 +211,20 @@ body .phone,.phone:has(main),.phone main,.phone.is-account main{background:var(-
 .phone nav .explore-tab:not([aria-current])>.ico{width:22px;height:22px;padding:0;border:0;box-shadow:none;background:transparent;transform:none}
 .phone :is(.profile-region,.report-board,.field-map .map-canvas,.home-bulletin,.explore-feature,.account-cover,.detail-band){box-shadow:none;border-color:var(--edge)}
 .explore-stream h2,.explore-page .resident-editor h3{font-size:20px;line-height:1.25;letter-spacing:-.04em}
+.explore-heading .home-area { margin-top:9px; min-height:44px; }
+.regional-alert {
+  display:grid;
+  gap:7px;
+  margin-bottom:20px;
+  padding:14px 15px;
+  border-radius:0 12px 12px 0;
+  border-inline-start:4px solid var(--ink);
+  background:var(--apricot);
+}
+.regional-alert h2 { font-size:18px; line-height:1.25; }
+.regional-alert p { font-size:13px; line-height:1.5; }
+.regional-alert .regional-alert-source { font-size:12px; font-weight:800; }
+.regional-alert .textlink { min-height:44px; width:fit-content; }
 .explore-stream h2{margin:0 0 12px}
 .explore-feature .explore-copy{padding:16px;gap:4px}
 .explore-feature .explore-copy strong{font-size:28px}
@@ -280,6 +294,15 @@ body .phone,.phone:has(main),.phone main,.phone.is-account main{background:var(-
   text-underline-offset:4px; cursor:pointer;
 }
 .forecast-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(76px,100%),1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.explore-page .forecast-grid {
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(86px, 28%);
+  overflow-x:auto;
+  scroll-snap-type:x proximity;
+  padding-bottom:6px;
+}
+.explore-page .forecast-slot { scroll-snap-align:start; }
 .forecast-slot { display:grid; align-content:start; gap:5px; padding:9px 7px; background:#eef3f7; border-radius:10px; font-size:12px; line-height:1.4; }
 .forecast-slot small,.bulletin-issued { color:#465c71; font-size:11px; font-weight:650; font-variant-numeric:tabular-nums; }
 .forecast-slot strong { font-size:23px; letter-spacing:-.06em; line-height:1.2; }

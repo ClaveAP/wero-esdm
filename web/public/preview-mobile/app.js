@@ -153,15 +153,18 @@ function reportComposer() {
     </form></div>`;
 }
 function explore() {
+  const area = currentArea();
   return `<div class="resident-community explore-page">
-    <div class="community-heading"><h1>Explore</h1></div>
+    <div class="community-heading explore-heading">
+      <h1>Explore</h1>
+      <a class="home-area" href="./splash-review/?kembali=explore#wilayah" aria-label="Wilayah pantauan: ${escapeHTML(area.name)}. Ubah wilayah">
+        ${icon('pin')} ${escapeHTML(area.name)} ${icon('chevron')}
+      </a>
+    </div>
+    <div data-regional-alert></div>
     <section class="explore-stream" aria-labelledby="explore-title">
       <h2 id="explore-title">Pantauan gunung api</h2>
       ${volcanoCard(true)}
-    </section>
-    <section class="village-news explore-next" aria-labelledby="explore-next-title"><h2 id="explore-next-title">Peta dan panduan</h2>
-      ${row('map','Peta desa','Posko dan titik kumpul','#peta')}
-      ${row('spark','Tanya Tera','Cari panduan dan fitur Wero','#chat')}
     </section>
   </div>`;
 }

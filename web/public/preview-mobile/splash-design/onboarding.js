@@ -31,12 +31,15 @@ const storageKey = 'wero-preview-monitoring-region';
 const selectedOption = () => options.find(option => option.checked);
 const areaName = option => option.closest('label').querySelector('strong').textContent;
 
-if (next && new URLSearchParams(location.search).get('kembali') === 'profil') {
-  next.href = '../#wilayah-pantauan';
-  next.textContent = 'Kembali ke wilayah pantauan →';
+const returnPage = new URLSearchParams(location.search).get('kembali');
+if (next && ['profil', 'explore'].includes(returnPage)) {
+  const explore = returnPage === 'explore';
+  const label = explore ? 'Kembali ke Explore' : 'Kembali ke wilayah pantauan';
+  next.href = explore ? '../#explore' : '../#wilayah-pantauan';
+  next.textContent = label + ' →';
   const back = region.querySelector('.region-header .back');
   back.href = next.href;
-  back.setAttribute('aria-label', 'Kembali ke wilayah pantauan');
+  back.setAttribute('aria-label', label);
 }
 
 try {
