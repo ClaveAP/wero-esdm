@@ -1,5 +1,5 @@
 function icon(name) {
-  return '<svg class="ico solar-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./solar.svg#'+name+'"/></svg>';
+  return '<svg class="ico solar-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#solar-'+name+'"/></svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
 const main = document.querySelector('main');
