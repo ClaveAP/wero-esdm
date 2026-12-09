@@ -1,21 +1,5 @@
-const paths = {
-  compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M15.8 8.2l-2 5.6-5.6 2 2-5.6z',
-  home: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z',
-  spark: 'm10 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2z M19 2v5m-2.5-2.5h5',
-  people: 'M3 4h14v10H8l-5 4z M20 8h1v13l-5-4h-5',
-  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2z',
-  bell: 'M5 16h14l-2-3V9A5 5 0 0 0 7 9v4z M10 19a2 2 0 0 0 4 0',
-  pin: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
-  arrow: 'M4 12h15m-6-6 6 6-6 6', chevron: 'm9 5 7 7-7 7', back: 'm14 5-7 7 7 7',
-  map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15m6-12v15',
-  download: 'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5', check: 'm4 12 5 5L20 6',
-  mountain: 'm2 20 9-16 4 8 2-3 5 11z M8 10l3 2 2-4',
-  posko: 'm2 10 10-7 10 7 M5 10v10h14V10 M10 20v-6h4v6',
-  meet: 'M6 21V3m0 1c4-3 8 3 13 0v9c-5 3-9-3-13 0', health: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
-  help: 'M7 16V8a1.5 1.5 0 0 1 3 0v5-9a1.5 1.5 0 0 1 3 0v9-8a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v7c0 4-2 7-6 7-3 0-5-2-7-4l-3-4a1.6 1.6 0 0 1 2-2z'
-};
 function icon(name) {
-  return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>';
+  return '<svg class="ico solar-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="./solar.svg#'+name+'"/></svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
 const main = document.querySelector('main');
@@ -48,28 +32,16 @@ function mapLayer(items, mini) {
   }).join('')+'</div><span class="map-stamp">Denah simulasi</span>';
 }
 function home() {
+  const area = getSavedMonitoringArea() ?? monitoringAreas[0];
   const assistLabel = stage < 0 ? 'Minta bantuan' : 'Bantuan saya';
   const assistDetail = stage < 0 ? 'Pendampingan evakuasi' : steps[stage];
   const recent = myReports[0] || demoReports[0];
   return `<div class="resident-home home-dashboard">
     <div class="home-heading">
       <h1>Beranda</h1>
-      <a class="home-area" href="#wilayah-pantauan">${icon('pin')} Lereng Merapi ${icon('chevron')}</a>
+      <a class="home-area" href="#wilayah-pantauan">${icon('pin')} ${area.name} ${icon('chevron')}</a>
     </div>
-    <section aria-label="Pantauan Merapi">
-      <a class="home-bulletin" href="#laporan">
-        <div class="atlas-cover">
-          <img class="bulletin-landscape" src="./atlas/merapi.svg" alt="">
-          <span class="bulletin-source">${icon('mountain')} Arsip MAGMA</span>
-          <h2>Gunung Merapi</h2>
-        </div>
-        <div class="bulletin-main">
-          <strong class="bulletin-level"><span class="status-dot" aria-hidden="true"></span>Level III · Siaga</strong>
-          <time datetime="2026-03-13">13 Mar 2026</time>
-          <span class="bulletin-link">Buka laporan ${icon('arrow')}</span>
-        </div>
-      </a>
-    </section>
+    <section aria-label="Pantauan gunung api">${volcanoCard()}</section>
     <section class="home-essentials" aria-labelledby="home-essentials-title">
       <h2 id="home-essentials-title">Peta dan bantuan</h2>
       <div class="home-tool-grid">
@@ -87,10 +59,12 @@ function home() {
         </a>
       </div>
       ${feedback()}
+      ${row('alert','Peta siaga','Coba peringatan dan panduan gempa','#siaga')}
+      ${row('family','Saya aman','Kabari kontak keluarga pilihanmu','#aman')}
     </section>
     <section class="home-briefs" aria-labelledby="home-briefs-title">
       <h2 id="home-briefs-title">Kabar dan laporan</h2>
-      <a class="home-brief" href="#explore"><img src="./atlas/dusun.svg" alt=""><span><small>Explore · BMKG</small><strong>Berita dan panduan resmi</strong></span>${icon('chevron')}</a>
+      <a class="home-brief" href="#explore"><img src="./atlas/dusun.svg" alt=""><span><small>Explore</small><strong>Pantauan gunung dan cuaca</strong></span>${icon('chevron')}</a>
       <a class="home-brief" href="#komunitas"><span class="home-brief-thumb">${icon('people')}</span><span><small>Komunitas · ${myReports.length?'Simulasi lokal':'Laporan contoh'}</small><strong>${escapeHTML(recent.location)}</strong></span>${icon('chevron')}</a>
     </section>
   </div>`;
@@ -124,6 +98,7 @@ function mapPage() {
           ${icon(item.type)}<span><strong>${item.cat}</strong><small>${item.cat === item.name ? 'Layanan desa' : item.name}</small></span>
         </button>`).join('')}
       </div>
+      ${row('distance','Peta siaga','Episentrum, lapisan bahaya dan rute latihan','#siaga')}
       <p class="map-disclaimer">Denah dan lokasi contoh untuk simulasi.</p>
     </section>
   </div>`;
@@ -131,7 +106,9 @@ function mapPage() {
 const topics = [
   ['Gimana cara simpan peta?', 'Buka tab Peta, lalu tekan Simpan offline. Setelah muncul Tersimpan offline, buka kembali Peta desa di browser yang sama meski koneksi terputus.', '#peta','Buka peta desa'],
   ['Siapa yang lihat permintaan bantuan?', 'Dalam desain Wero, detail permintaan ditujukan ke posko dan tim yang ditugaskan. Di preview ini, permintaan hanya tersimpan di sesi browser kamu.', '#status','Lihat bantuan saya'],
-  ['Dari mana status Merapi?', 'Kartu Merapi memakai laporan arsip periode 6–12 Maret 2026. Tanggal publikasi dan tautan sumber ada di detail laporan.', '#laporan','Lihat arsip laporan']
+  ['Dari mana laporan gunung?', 'Buka kartu pantauan wilayahmu untuk membaca publikasi sumber. Periksa tanggal terbit dan label arsip sebelum menggunakannya.', '#laporan','Lihat laporan wilayah'],
+  ['Apa panduan untuk lingkungan saya?', 'Buka Peta siaga, pilih lingkungan, lalu lihat panduan untuk gedung, pesisir, lereng atau kawasan gunung api.', '#siaga', 'Buka peta siaga'],
+  ['Bagaimana mengabari keluarga?', 'Tekan Saya aman, tambahkan patokan jika perlu, lalu pilih kontak di menu berbagi.', '#aman', 'Kabari keluarga']
 ];
 function chat() {
   const t = topics[chatTopic];
@@ -171,20 +148,16 @@ function reportComposer() {
       <p data-form-result role="status"></p><button class="btn">Simpan laporan simulasi</button>
     </form></div>`;
 }
-const bmkgNews = 'https://www.bmkg.go.id/berita/bmkg-optimalkan-layanan-informasi-cuaca-untuk-keselamatan-transportasi-saat-nataru';
-const bmkgEducation = 'https://www.bmkg.go.id/gempabumi/mitigasi/edukasi-gempabumi-tsunami';
-const bmkgWarnings = 'https://www.bmkg.go.id/peringatan-dini';
 function explore() {
   return `<div class="resident-community explore-page">
-    <div class="community-heading"><h1>Explore</h1><p>Berita dan panduan resmi.</p></div>
-    <a class="explore-feature" href="${bmkgNews}" target="_blank" rel="noopener">
-      <img src="./atlas/dusun.svg" alt="">
-      <span class="explore-copy"><small>Berita BMKG</small><strong>Layanan informasi cuaca untuk perjalanan Nataru</strong><span>Baca di situs BMKG ↗</span></span>
-    </a>
-    <section class="village-news" aria-labelledby="explore-title"><h2 id="explore-title">Dari sumber resmi</h2>
-      ${row('bell','Peringatan dini BMKG','Buka informasi terkini',bmkgWarnings)}
-      ${row('mountain','Edukasi gempa dan tsunami','Panduan kesiapsiagaan BMKG',bmkgEducation)}
-      ${row('mountain','Arsip aktivitas Merapi','MAGMA / PVMBG','#laporan')}
+    <div class="community-heading"><h1>Explore</h1></div>
+    <section class="explore-stream" aria-labelledby="explore-title">
+      <h2 id="explore-title">Pantauan gunung api</h2>
+      ${volcanoCard(true)}
+    </section>
+    <section class="village-news explore-next" aria-labelledby="explore-next-title"><h2 id="explore-next-title">Peta dan panduan</h2>
+      ${row('map','Peta desa','Posko dan titik kumpul','#peta')}
+      ${row('spark','Tanya Tera','Cari panduan dan fitur Wero','#chat')}
     </section>
   </div>`;
 }
@@ -202,16 +175,18 @@ try { notificationPrefs = JSON.parse(localStorage.getItem(notificationKey)) || {
 const profileBack = '<a class="back" href="#profil">'+icon('back')+'Profil</a>';
 
 function profile() {
+  const area = getSavedMonitoringArea() ?? monitoringAreas[0];
   const entries = [
     ['map','Peta offline',saved?'Tersimpan di perangkat ini':'Belum diunduh','#peta'],
+    ['family','Kabar keluarga','Bagikan waktu dan patokan pilihanmu','#aman'],
     ['help','Status bantuan',stage < 0?'Belum ada permintaan':steps[stage],'#status'],
     ['bell','Pengaturan notifikasi','Pilih kabar yang ingin diterima','#pengaturan-notif']
   ];
   return `<div class="resident-profile">
-    <div class="profile-heading"><h1>Profil</h1><p>Warga Lereng Merapi</p></div>
+    <div class="profile-heading"><h1>Profil</h1></div>
     <a href="#wilayah-pantauan" class="profile-region">
       <div class="profile-terrain" aria-hidden="true"></div>
-      <div class="profile-region-copy"><p>Wilayah pantauan</p><h2>Lereng Merapi</h2><span>Sleman, DI Yogyakarta</span></div>
+      <div class="profile-region-copy"><p>Wilayah pantauan</p><h2>${area.name}</h2><span>${area.location}</span></div>
       <img class="profile-tera" src="./atlas/tera.svg" alt="" width="120" height="120">
       <span class="profile-jump">${icon('arrow')}</span>
     </a>
@@ -219,13 +194,15 @@ function profile() {
       <h2 id="profile-links">Akses pribadi</h2>
       ${entries.map(([glyph,title,detail,href]) => `<a class="profile-link" href="${href}"><span class="profile-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${detail}</small></span>${icon('chevron')}</a>`).join('')}
     </section>
+    <p class="drill-credit">Ikon oleh <a href="https://solar-icons.dev/" target="_blank" rel="noopener">Solar · 480 Design</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
   </div>`;
 }
 function monitoredRegion() {
+  const area = getSavedMonitoringArea() ?? monitoringAreas[0];
   return `<div class="profile-settings">${profileBack}
     <h1>Wilayah pantauan</h1>
-    <section class="profile-setting-card"><p class="profile-muted">Wilayah aktif</p><h2>Lereng Merapi</h2><p>Sleman, DI Yogyakarta</p></section>
-    <a class="profile-link" href="#laporan">${icon('mountain')}<span><strong>Buka laporan Merapi</strong><small>Lihat arsip MAGMA</small></span>${icon('chevron')}</a>
+    <section class="profile-setting-card"><p class="profile-muted">Wilayah aktif · Simulasi</p><h2>${area.name}</h2><p>${area.location}</p><a class="textlink" href="./splash-review/?kembali=profil#wilayah">Ganti wilayah ${icon('chevron')}</a></section>
+    <a class="profile-link" href="#laporan">${icon('mountain')}<span><strong>Buka laporan ${area.name.replace('Lereng ','')}</strong><small>Lihat publikasi sumber</small></span>${icon('chevron')}</a>
     <a class="profile-link" href="#peta">${icon('map')}<span><strong>Buka peta desa</strong><small>Lihat posko dan titik kumpul</small></span>${icon('chevron')}</a>
   </div>`;
 }
@@ -244,15 +221,15 @@ function notificationSettings() {
   </div>`;
 }
 function report() {
-  return back+heading('Laporan Merapi','Arsip aktivitas · 6–12 Maret 2026')+'<div class="hero"><div class="hero-art"><p class="eyebrow">Status dalam laporan</p><h2>Merapi</h2><span class="tag">'+icon('mountain')+'Level III · Siaga</span></div></div><div class="box"><h3>Ringkasan laporan</h3><p>BPPTKG mencatat aktivitas erupsi efusif pada periode ini. Rincian potensi bahaya menurut sektor dan alur sungai tersedia di laporan sumber.</p><p class="small">MAGMA Indonesia, PVMBG · Arsip 13 Maret 2026</p><a class="textlink" href="'+source+'" target="_blank" rel="noopener">Baca laporan sumber ↗</a></div><a class="btn" href="'+caseRoute()+'">'+caseTitle()+'</a><p class="small space">Data historis untuk simulasi desain.</p>';
+  return back+heading('Laporan gunung api',currentArea().location)+volcanoCard(true);
 }
 function requestForm() {
   return back+heading('Minta bantuan','Coba alur permintaan privat ke posko desa.')+'<form id="request"><label for="need">Apa yang dibutuhkan?</label><select id="need">'+needs.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select><label for="place">Patokan penjemputan</label><input id="place" required maxlength="120" value="Balai dusun (contoh)"><p class="small space">Gunakan patokan contoh. Permintaan simulasi hanya diproses di perangkat ini.</p><button class="btn">Kirim permintaan simulasi</button></form>';
 }
 function statusPage() {
   if(stage<0) return back+heading('Bantuan saya','Belum ada permintaan dalam sesi ini.')+'<a class="btn" href="#minta">Coba minta bantuan</a>';
-  const actions=['Simulasikan tim menerima','Simulasikan tim berangkat','Simulasikan selesai','Ulangi simulasi'];
-  return back+heading('Bantuan saya',need)+'<section class="box"><p class="eyebrow">Status simulasi</p><h2>'+steps[stage]+'</h2></section>'+steps.map((s,i)=>'<div class="statusline '+(i<=stage?'done':'')+'"><i></i>'+s+'</div>').join('')+'<button class="btn light" data-next>'+actions[stage]+'</button>';
+
+  return back+heading('Bantuan saya',need)+'<section class="box"><p class="eyebrow">Status simulasi</p><h2>'+steps[stage]+'</h2></section>'+steps.map((s,i)=>'<div class="statusline '+(i<=stage?'done':'')+'"><i></i>'+s+'</div>').join('')+'<a class="btn light" href="#posko">Buka simulasi posko dan relawan</a>'+(stage===3?'<button class="btn light" data-next>Ulangi simulasi</button>':'');
 }
 const offlineDemo = new URLSearchParams(location.search).get('peta');
 let offlineNotice = '';
@@ -295,14 +272,18 @@ function account() {
     <form id="account-form" data-mode="${page}">
       ${register?'<label for="account-name">Nama</label><input id="account-name" required maxlength="60" autocomplete="off" placeholder="Nama contoh">':''}
       <label for="account-email">Email</label><input type="email" id="account-email" required autocomplete="off" placeholder="warga@example.com">
-      ${reset?'':'<label for="account-password">Kata sandi</label><input type="password" id="account-password" required minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter">'}
+      ${reset?'':`<label for="account-password">Kata sandi</label>
+        <div class="password-field">
+          <input type="password" id="account-password" required minlength="8" autocomplete="${register?'new-password':'current-password'}" placeholder="Minimal 8 karakter">
+          <button type="button" data-password-toggle aria-controls="account-password" aria-label="Tampilkan sandi">Lihat</button>
+        </div>`}
       ${page==='masuk'?'<a class="auth-link" href="#reset-sandi">Lupa kata sandi?</a>':''}
       <p class="auth-info">Simulasi akun. Gunakan data contoh.</p>
       <div role="status" class="auth-result"></div>
       <button class="btn" type="submit">${register?'Daftar':reset?'Coba atur ulang':'Masuk'}</button>
     </form>
     ${reset?'':`<button type="button" class="btn auth-google" data-google><span aria-hidden="true">G</span> Lanjut dengan Google</button>
-    <div class="account-footer"><a href="${register?'#masuk':'#daftar'}">${register?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</a><a href="#beranda">Lanjut sebagai tamu</a></div>`}
+    <div class="account-footer"><a href="${register?'#masuk':'#daftar'}">${register?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</a><a href="#beranda" data-guest>Lanjut sebagai tamu</a></div>`}
   </div>`;
 }
 async function submitAccount(form, google = false) {
@@ -324,6 +305,8 @@ async function submitAccount(form, google = false) {
   } else if(mode==='reset-sandi') {
     result.textContent = 'Simulasi selesai. Kembali ke layar masuk untuk melanjutkan.';
   } else {
+    startResidentSession(google ? 'warga.google@example.com' : form.querySelector('#account-email').value,
+      form.querySelector('#account-name')?.value, google);
     form.reset();
     location.hash='beranda';
   }
@@ -343,7 +326,7 @@ function answerTera(question, topic) {
   const reply = document.createElement('div');
   reply.className = 'tera-reply';
   const text = document.createElement('p');
-  text.textContent = topic?.[1] || 'Aku bisa bantu cari peta offline, status Merapi, atau alur bantuan di Wero. Coba pilih salah satu topik di atas.';
+  text.textContent = topic?.[1] || 'Aku bisa bantu cari peta offline, laporan gunung, atau alur bantuan di Wero. Coba pilih salah satu topik di atas.';
   reply.append(text);
   if(topic){
     const shortcut = document.createElement('a');
@@ -356,7 +339,10 @@ function answerTera(question, topic) {
   while(teraLog.children.length>12){teraLog.firstElementChild.remove();teraLog.firstElementChild.remove();}
   reply.scrollIntoView({block:'nearest'});
 }
-teraLauncher.addEventListener('click',()=>teraDialog.showModal());
+teraLauncher.addEventListener('click',()=>{
+  teraDialog.dataset.screen = route();
+  teraDialog.showModal();
+});
 document.querySelector('#tera-close').addEventListener('click',closeTera);
 teraDialog.addEventListener('click',event=>{
   if(event.target!==teraDialog) return;
@@ -372,26 +358,30 @@ document.querySelector('#tera-form').addEventListener('submit',event=>{
   const question=teraInput.value.trim();
   if(!question) return;
   const q=question.toLocaleLowerCase('id');
-  const topic = /peta|offline|unduh|posko|titik kumpul/.test(q) ? topics[0]
+  const topic = /keluarga|saya aman/.test(q) ? topics[4]
+    : /gempa|tsunami|lereng|longsor|gedung/.test(q) ? topics[3]
+    : /peta|offline|unduh|posko|titik kumpul/.test(q) ? topics[0]
     : /bantu|evakuasi|relawan|sos/.test(q) ? topics[1]
-    : /merapi|magma|siaga|laporan gunung/.test(q) ? topics[2] : null;
+    : /merapi|marapi|semeru|magma|siaga|laporan gunung/.test(q) ? topics[2] : null;
   answerTera(question,topic);
   teraInput.value='';
 });
 function render() {
   const page = route();
   main.dataset.screen = page;
-  const screens = {koneksi:disconnected,beranda:home,peta:mapPage,chat,komunitas:community,'buat-laporan':reportComposer,explore,masuk:account,daftar:account,'reset-sandi':account,profil:profile,'wilayah-pantauan':monitoredRegion,'pengaturan-notif':notificationSettings,laporan:report,minta:stage<0?requestForm:statusPage,status:statusPage,
-    notifikasi:()=>back+heading('Notifikasi','Riwayat contoh di perangkat ini.')+'<div class="box">'+row('bell','Laporan Merapi','Arsip · 13 Maret 2026',location.search==='?demo=404'?'#arsip-hilang':'#laporan')+'</div>'};
+  const screens = {siaga:drillMap, aman:familyCheckIn, posko:responseDesk,koneksi:disconnected,beranda:home,peta:mapPage,chat,komunitas:community,'buat-laporan':reportComposer,explore,masuk:account,daftar:account,'reset-sandi':account,profil:profile,'wilayah-pantauan':monitoredRegion,'pengaturan-notif':notificationSettings,laporan:report,minta:stage<0?requestForm:statusPage,status:statusPage,
+    notifikasi:()=>back+heading('Notifikasi','Riwayat contoh di perangkat ini.')+'<div class="box">'+(quakeDistanceKm(farFromQuake)<=20?row('alert','Gempa dekat wilayah latihan','Simulasi · Buka peta kejadian','#siaga'):'')+row('bell','Pantauan '+currentArea().name,'Lihat sumber dan tanggal terbit',location.search==='?demo=404'?'#arsip-hilang':'#laporan')+'</div>'};
   document.querySelector('.phone').classList.toggle('is-account',accountRoutes.includes(page));
-  const activeTab = {peta:'peta',explore:'explore',komunitas:'komunitas','buat-laporan':'komunitas',profil:'profil','wilayah-pantauan':'profil','pengaturan-notif':'profil'};
+  const activeTab = {siaga:'peta',peta:'peta',explore:'explore',komunitas:'komunitas','buat-laporan':'komunitas',profil:'profil','wilayah-pantauan':'profil','pengaturan-notif':'profil'};
   const current = activeTab[page] || 'beranda';
   document.querySelectorAll('nav a').forEach(a=>{
     if(a.hash==='#'+current) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
   });
   const showOffline = page==='koneksi' || (!navigator.onLine && page==='beranda');
-  teraLauncher.hidden = page!=='beranda' || showOffline;
-  if(teraLauncher.hidden) closeTera();
+  teraLauncher.hidden = showOffline || !Object.hasOwn(screens,page) || accountRoutes.includes(page) ||
+    ['chat','buat-laporan','wilayah-pantauan'].includes(page);
+  if (teraDialog.open && (teraLauncher.hidden || teraDialog.dataset.screen !== page)) closeTera();
+
   document.querySelector('.phone').classList.toggle('is-disconnected',showOffline);
   if(showOffline) { main.innerHTML=disconnected(); return; }
   const missing = !Object.hasOwn(screens, page);
@@ -411,6 +401,8 @@ function render() {
     mascot.alt = '';
     band.append(mascot);
   }
+  mountResidentFeatures(page);
+  main.querySelectorAll('[data-volcano-area]').forEach(mountVolcanoCard);
   syncButtons();
 }
 function syncButtons() {
@@ -423,8 +415,17 @@ function syncButtons() {
   document.querySelectorAll('[data-feedback]').forEach(p=>{p.textContent=saveMessage});
 }
 main.addEventListener('click', async event=>{
+  if (event.target.closest('[data-guest]')) sessionStorage.removeItem('wero-account-email');
   const b=event.target.closest('button');
   if(!b) return;
+  if (b.hasAttribute('data-password-toggle')) {
+    const input = b.form.querySelector('#account-password');
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    b.textContent = reveal ? 'Sembunyi' : 'Lihat';
+    b.setAttribute('aria-label', reveal ? 'Sembunyikan sandi' : 'Tampilkan sandi');
+    return;
+  }
   if(b.hasAttribute('data-google')) return submitAccount(main.querySelector('#account-form'),true);
   if(b.hasAttribute('data-reconnect')) return reconnect();
   if(b.hasAttribute('data-lost-back')) {
@@ -433,6 +434,27 @@ main.addEventListener('click', async event=>{
     return;
   }
   if(b.hasAttribute('data-save')) return saveMap();
+  if (b.hasAttribute('data-safe')) return shareCheckIn();
+  if (b.hasAttribute('data-copy-safe')) {
+    const input = main.querySelector('#safe-message');
+    try { await navigator.clipboard.writeText(input.value); main.querySelector('#safe-status').textContent = 'Pesan disalin. Pilih kontak keluarga untuk mengirimnya.'; }
+    catch { input.select(); main.querySelector('#safe-status').textContent = 'Pilih Salin pada pesan di bawah.'; }
+    return;
+  }
+  if (b.dataset.context && Object.hasOwn(drillContexts,b.dataset.context)) {
+    drillContext = b.dataset.context;
+    sessionStorage.setItem('wero-drill-context',drillContext);
+    alternateStop = false;
+    render();
+    main.querySelector('[data-context="'+drillContext+'"]').focus({preventScroll:true});
+    return;
+  }
+  if (b.hasAttribute('data-dispatch') && stage >= 0 && stage < 3) {
+    if (stage === 0 && sessionStorage.getItem('wero-drill-assigned') !== 'yes') sessionStorage.setItem('wero-drill-assigned','yes');
+    else sessionStorage.setItem('wero-demo-stage', ++stage);
+    render();
+    return;
+  }
   if(b.dataset.zoom) mapZoom = Math.min(2,Math.max(0,mapZoom+Number(b.dataset.zoom)));
   else if(b.dataset.filter){
     filter=b.dataset.filter;
@@ -454,6 +476,15 @@ main.addEventListener('click', async event=>{
 });
 main.addEventListener('change', event => {
   const input = event.target;
+  if (input.dataset.drill) {
+    if (input.dataset.drill === 'distance') farFromQuake = input.checked;
+    if (input.dataset.drill === 'zone') showDrillZone = input.checked;
+    if (input.dataset.drill === 'stop') alternateStop = input.checked;
+    render();
+    main.querySelector('.drill-options').open = true;
+    main.querySelector('[data-drill="'+input.dataset.drill+'"]').focus({preventScroll:true});
+    return;
+  }
   const id = input.dataset.notification;
   if(!notificationOptions.some(option => option.id === id)) return;
   notificationPrefs[id] = input.checked;
@@ -469,19 +500,14 @@ main.addEventListener('submit',event=>{
   event.preventDefault();
   if(event.target.id==='account-form') return submitAccount(event.target);
   if(event.target.id==='community-report'){
-    const locationName = document.querySelector('#report-location').value.trim();
-    const note = document.querySelector('#report-note').value.trim();
-    if(!locationName || !note){event.target.querySelector('[data-form-result]').textContent='Isi lokasi dan kondisi sebelum menyimpan.';return;}
-    myReports.unshift({category:document.querySelector('#report-category').value,location:locationName,note});
-    try { sessionStorage.setItem('wero-demo-reports',JSON.stringify(myReports)); } catch {}
-    communityTab='Saya';
-    location.hash='komunitas';
-    return;
+    return saveResidentReport(event.target);
   }
+  if (event.target.matches('[data-local-form]')) return;
   const place=document.querySelector('#place');
   if(!place.value.trim()){place.setCustomValidity('Isi patokan contoh.');place.reportValidity();place.setCustomValidity('');return}
   const choice=document.querySelector('#need').value;
   need=needs[Number(choice)];stage=0;
+  sessionStorage.removeItem('wero-drill-assigned');
   sessionStorage.setItem('wero-demo-need',choice);sessionStorage.setItem('wero-demo-stage',stage);
   location.hash='status';
 });

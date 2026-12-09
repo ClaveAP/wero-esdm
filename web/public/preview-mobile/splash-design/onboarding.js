@@ -21,33 +21,68 @@ document.querySelectorAll('.mascot').forEach(mascot => {
 });
 
 const form = document.querySelector('#monitoring-region');
-const option = form.elements.wilayah;
+const options = [...form.querySelectorAll('input[name="wilayah"]')];
+const search = form.querySelector('#region-search');
+const emptyState = form.querySelector('.region-empty');
 const save = form.querySelector('button[type="submit"]');
 const feedback = form.querySelector('.region-feedback');
 const next = form.querySelector('.after-region');
-const savedNotice = 'Lereng Merapi tersimpan di perangkat ini.';
 const storageKey = 'wero-preview-monitoring-region';
+const selectedOption = () => options.find(option => option.checked);
+const areaName = option => option.closest('label').querySelector('strong').textContent;
+
+if (next && new URLSearchParams(location.search).get('kembali') === 'profil') {
+  next.href = '../#wilayah-pantauan';
+  next.textContent = 'Kembali ke wilayah pantauan →';
+  const back = region.querySelector('.region-header .back');
+  back.href = next.href;
+  back.setAttribute('aria-label', 'Kembali ke wilayah pantauan');
+}
 
 try {
-  option.checked = localStorage.getItem(storageKey) === option.value;
-  if (option.checked) { feedback.textContent = savedNotice; if(next) next.hidden = false; }
+  const saved = options.find(option => option.value === localStorage.getItem(storageKey));
+  if (saved) {
+    saved.checked = true;
+    feedback.textContent = areaName(saved) + ' tersimpan di perangkat ini.';
+    if (next) next.hidden = false;
+  }
 } catch {
   // Selection remains available when browser storage is unavailable.
 }
-save.disabled = !option.checked;
+save.disabled = !selectedOption();
+search?.addEventListener('input', () => {
+  const query = search.value.trim().toLocaleLowerCase('id');
+  let visibleCount = 0;
+  for (const option of options) {
+    const card = option.closest('.region-card');
+    const searchableText = `${card.querySelector('strong').textContent} ${card.querySelector('small').textContent}`.toLocaleLowerCase('id');
+    const matches = !query || searchableText.includes(query);
+    card.hidden = !matches;
+    if (matches) visibleCount += 1;
+  }
+  emptyState.hidden = visibleCount !== 0;
+  if (selectedOption() && selectedOption().closest('.region-card').hidden) {
+    selectedOption().checked = false;
+    save.disabled = true;
+    feedback.textContent = '';
+    if (next) next.hidden = true;
+  }
+});
 form.addEventListener('change', () => {
-  save.disabled = !option.checked;
+  save.disabled = !selectedOption();
   feedback.textContent = '';
+  if (next) next.hidden = true;
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (!option.checked) return;
-  if(next) next.hidden = false;
+  const option = selectedOption();
+  if (!option) return;
   try {
     localStorage.setItem(storageKey, option.value);
-    feedback.textContent = savedNotice;
+    feedback.textContent = areaName(option) + ' tersimpan di perangkat ini.';
+    if (next) next.hidden = false;
   } catch {
-    feedback.textContent = 'Lereng Merapi dipilih untuk sesi ini.';
+    feedback.textContent = 'Pilihan belum tersimpan. Periksa pengaturan penyimpanan browser.';
   }
 });
 

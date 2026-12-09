@@ -8,6 +8,10 @@
 <title>Wero · Aplikasi warga</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./atlas/ui.css">
+<script defer src="./monitoring-areas.js"></script>
+<script defer src="./resident-features.js"></script>
+<script defer src="./preparedness.js"></script>
+<script defer src="./volcano.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
@@ -31,8 +35,10 @@
     <p class="tera-intro">Mau cari peta offline, kabar Merapi, atau bantuan?</p>
     <div class="tera-topics" role="group" aria-label="Topik yang bisa ditanyakan">
       <button type="button" data-tera-topic="0">Peta offline</button>
-      <button type="button" data-tera-topic="2">Status Merapi</button>
+      <button type="button" data-tera-topic="2">Laporan gunung</button>
       <button type="button" data-tera-topic="1">Bantuan warga</button>
+      <button type="button" data-tera-topic="3">Panduan gempa</button>
+      <button type="button" data-tera-topic="4">Kabari keluarga</button>
     </div>
     <div id="tera-log" class="tera-log" role="log" aria-live="polite"></div>
   </div>
