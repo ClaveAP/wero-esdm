@@ -12,13 +12,19 @@
 .swiftpm/
 migrate_working_dir/
 
-# Markdown documentation: ignore all .md files except README.md
+# Markdown drafts: allow repository guides and README files
 *.md
 !README.md
 !readme.md
 **/*.md
 !**/README.md
 !**/readme.md
+!/AGENTS.md
+!/ARCHITECTURE.md
+!/PRODUCT.md
+!/DEVELOPMENT.md
+!/DEMO_CHECKLIST.md
+!/IMPLEMENTATION_PLAN.md
 
 # Environment and sensitive keys
 .env*
