@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/providers/auth_providers.dart';
 import '../../../core/providers/supabase_providers.dart';
+import '../../../routing/app_router.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/atlas_primary_button.dart';
 
 /// Form card for authentication (Sign In & Sign Up) with demo login support.
 class LoginFormCard extends ConsumerStatefulWidget {
@@ -25,6 +27,7 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
 
   bool _isSignUp = false;
   bool _isLoading = false;
+  bool _hidePassword = true;
   String? _errorMessage;
 
   @override
@@ -42,7 +45,7 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -75,12 +78,14 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
       if (mounted) {
         ref.invalidate(currentUserProvider);
         ref.invalidate(userProfileProvider);
-        context.go('/activity');
+        context.go(AppRoutes.activity);
       }
     } on AppException catch (e) {
-      setState(() => _errorMessage = e.message);
-    } catch (e) {
-      setState(() => _errorMessage = 'Terjadi kesalahan: $e');
+      if (mounted) setState(() => _errorMessage = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Akun belum bisa diproses. Coba lagi.');
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -88,172 +93,129 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.borderNeutral.withValues(alpha: 0.6),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryNavy.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _AtlasAccountCover(isSignUp: _isSignUp),
+          const SizedBox(height: AppSpacing.lg),
+          if (_errorMessage != null) ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceWhite,
+                borderRadius: BorderRadius.circular(AppRadius.iconTile),
+                border: Border.all(color: AppColors.borderNeutral),
+              ),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_errorMessage!, style: AppTextStyles.body),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.base),
+          ],
+          if (_isSignUp) ...[
+            TextFormField(
+              controller: _nameController,
+              decoration: _inputDecoration(
+                label: 'Nama Lengkap',
+                icon: Icons.person_outline_rounded,
+              ),
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? 'Nama tidak boleh kosong'
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.base),
+          ],
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: _inputDecoration(
+              label: 'Email',
+              icon: Icons.email_outlined,
+            ),
+            validator: (v) => v == null || !v.contains('@')
+                ? 'Masukkan email yang valid'
+                : null,
           ),
-        ],
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _isSignUp ? 'Daftar Akun Baru' : 'Masuk ke Wero',
-              style: AppTextStyles.screenTitle.copyWith(
-                color: AppColors.primaryNavy,
-                fontWeight: FontWeight.w800,
-                fontSize: 22,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              _isSignUp
-                  ? 'Daftar untuk mengakses mitigasi & komunitas bencana'
-                  : 'Gunakan akun Anda untuk berpartisipasi dan melapor',
-              style: AppTextStyles.caption.copyWith(color: AppColors.mutedText),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (_errorMessage != null) ...[
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.softRed,
-                  borderRadius: BorderRadius.circular(AppRadius.iconTile),
-                  border: Border.all(
-                    color: AppColors.awas.withValues(alpha: 0.4),
-                  ),
+          const SizedBox(height: AppSpacing.base),
+          TextFormField(
+            controller: _passwordController,
+            obscureText: _hidePassword,
+            decoration: _inputDecoration(
+              label: 'Kata Sandi',
+              icon: Icons.lock_outline_rounded,
+            ).copyWith(
+              suffixIcon: IconButton(
+                tooltip: _hidePassword ? 'Tampilkan sandi' : 'Sembunyikan sandi',
+                icon: Icon(
+                  _hidePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
-                child: Text(
-                  _errorMessage!,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.awas,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.base),
-            ],
-            if (_isSignUp) ...[
-              TextFormField(
-                controller: _nameController,
-                decoration: _inputDecoration(
-                  label: 'Nama Lengkap',
-                  icon: Icons.person_outline_rounded,
-                ),
-                validator: (v) => v == null || v.trim().isEmpty
-                    ? 'Nama tidak boleh kosong'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.base),
-            ],
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              decoration: _inputDecoration(
-                label: 'Email',
-                icon: Icons.email_outlined,
-              ),
-              validator: (v) => v == null || !v.contains('@')
-                  ? 'Masukkan email yang valid'
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.base),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: true,
-              decoration: _inputDecoration(
-                label: 'Kata Sandi',
-                icon: Icons.lock_outline_rounded,
-              ),
-              validator: (v) => v == null || v.length < 6
-                  ? 'Kata sandi minimal 6 karakter'
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentOrange,
-                  foregroundColor: Colors.white,
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                ),
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        _isSignUp ? 'Daftar Sekarang' : 'Masuk',
-                        style: AppTextStyles.label.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                onPressed: () => setState(() => _hidePassword = !_hidePassword),
               ),
             ),
-            if (!_isSignUp) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: _isLoading ? null : _fillDemoAccount,
-                icon: const Icon(
-                  Icons.bolt_rounded,
-                  size: 18,
-                  color: AppColors.accentOrange,
-                ),
-                label: const Text('Masuk Cepat (Akun Demo)'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryNavy,
-                  side: const BorderSide(color: AppColors.borderNeutral),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.base),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _isSignUp = !_isSignUp;
-                  _errorMessage = null;
-                });
-              },
+            validator: (v) => v == null || v.length < 6
+                ? 'Kata sandi minimal 6 karakter'
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          if (_isLoading)
+            Semantics(
+              liveRegion: true,
               child: Text(
-                _isSignUp
-                    ? 'Sudah punya akun? Masuk'
-                    : 'Belum punya akun? Daftar sekarang',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primaryNavy,
-                  fontWeight: FontWeight.w600,
+                'Memproses akun…',
+                style: AppTextStyles.bodySecondary,
+              ),
+            ),
+          AtlasPrimaryButton(
+            label: _isSignUp ? 'Daftar' : 'Masuk',
+            onPressed: _isLoading ? null : _submit,
+          ),
+          if (!_isSignUp) ...[
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed: _isLoading ? null : _fillDemoAccount,
+              icon: const Icon(
+                Icons.bolt_rounded,
+                size: 18,
+                color: AppColors.accentOrange,
+              ),
+              label: const Text('Masuk Cepat (Akun Demo)'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryNavy,
+                side: const BorderSide(color: AppColors.borderNeutral),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
                 ),
               ),
             ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.base),
+          TextButton(
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        _isSignUp = !_isSignUp;
+                        _hidePassword = true;
+                        _errorMessage = null;
+                      });
+                    },
+            child: Text(
+              _isSignUp
+                  ? 'Sudah punya akun? Masuk'
+                  : 'Belum punya akun? Daftar sekarang',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primaryNavy,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -280,6 +242,66 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
         borderSide: const BorderSide(color: AppColors.primaryNavy, width: 1.5),
+      ),
+    );
+  }
+}
+
+class _AtlasAccountCover extends StatelessWidget {
+  const _AtlasAccountCover({required this.isSignUp});
+
+  final bool isSignUp;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.base),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFE0CC),
+        border: Border.all(color: AppColors.primaryNavy),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(color: AppColors.primaryNavy, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    isSignUp ? 'Buat akun Wero' : 'Masuk ke Wero',
+                    style: AppTextStyles.screenTitle.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  isSignUp
+                      ? 'Mulai dari wilayah yang kamu pantau.'
+                      : 'Kabar dan bantuan warga dalam satu tempat.',
+                  style: AppTextStyles.bodySecondary,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Image.asset(
+            isSignUp
+                ? 'assets/images/atlas/tera-pandu.webp'
+                : 'assets/images/atlas/tera-sapa.webp',
+            height: 104,
+            width: 96,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
+        ],
       ),
     );
   }

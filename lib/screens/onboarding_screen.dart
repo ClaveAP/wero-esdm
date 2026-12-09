@@ -1,181 +1,196 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/image_sources.dart';
 import '../routing/app_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import '../widgets/atlas_primary_button.dart';
 
-/// Onboarding screen — first screen shown on app launch.
-///
-/// Layout (top to bottom):
-/// 1. Full-width hero illustration (BoxFit.cover, clipped).
-/// 2. White content section with headline, supporting text, page indicators.
-/// 3. Primary black "Get Started" button that navigates to ActivityScreen.
+/// Welcome screen shown before sign-in.
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
 
   static const routeName = '/';
+  static const _assetPath = 'assets/images/atlas';
+  static const _sky = Color(0xFFDCE5EF);
+  static const _ground = Color(0xFF294563);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.canvasBlue,
+      backgroundColor: _sky,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(flex: 5, child: _HeroImage()),
-            Expanded(
-              flex: 4,
-              child: _ContentSection(
-                onGetStarted: () => context.push(AppRoutes.activity),
-              ),
-            ),
-          ],
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final artHeight = (constraints.maxHeight * .46)
+                .clamp(270.0, 400.0)
+                .toDouble();
+
+            return CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _WelcomeCopy(),
+                      const Spacer(),
+                      SizedBox(
+                        height: artHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              '$_assetPath/merapi.webp',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.bottomCenter,
+                              excludeFromSemantics: true,
+                            ),
+                            const Positioned(
+                              left: AppSpacing.xl,
+                              bottom: AppSpacing.md,
+                              child: _TeraGreeting(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ColoredBox(
+                        color: _ground,
+                        child: SafeArea(
+                          top: false,
+                          minimum: const EdgeInsets.fromLTRB(
+                            AppSpacing.xl,
+                            AppSpacing.sm,
+                            AppSpacing.xl,
+                            AppSpacing.lg,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: AtlasPrimaryButton(
+                              label: 'Mulai',
+                              onPressed: () =>
+                                  context.push(AppRoutes.onboardingRegion),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _HeroImage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        bottomLeft: Radius.circular(AppRadius.card),
-        bottomRight: Radius.circular(AppRadius.card),
-      ),
-      child: Image.network(
-        ImageSources.onboardingHero,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        loadingBuilder: (_, child, progress) {
-          if (progress == null) return child;
-          return Container(
-            color: AppColors.canvasBlue,
-            child: const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.chartBlue,
-                strokeWidth: 2.5,
-              ),
-            ),
-          );
-        },
-        errorBuilder: (_, _, _) => Container(
-          color: AppColors.border,
-          child: const Center(
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              size: 48,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ContentSection extends StatelessWidget {
-  const _ContentSection({required this.onGetStarted});
-
-  final VoidCallback onGetStarted;
+class _WelcomeCopy extends StatelessWidget {
+  const _WelcomeCopy();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: AppColors.surface,
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
         AppSpacing.xl,
         AppSpacing.xl,
-        AppSpacing.lg,
+        AppSpacing.md,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Spacer(),
-          Text(
-            'Track your Active Lifestyle',
-            style: AppTextStyles.screenTitle,
-            textAlign: TextAlign.center,
+          Image.asset(
+            '${OnboardingScreen._assetPath}/wordmark.webp',
+            width: 92,
+            semanticLabel: 'Wero',
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Semantics(
+            header: true,
+            child: Text(
+              'Kenali Merapi.\nSiapkan langkah.',
+              style: AppTextStyles.display.copyWith(
+                fontSize: 42,
+                fontWeight: FontWeight.w800,
+                height: 1.05,
+                letterSpacing: -1.7,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Find your way to the perfect body',
-            style: AppTextStyles.bodySecondary,
-            textAlign: TextAlign.center,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 290),
+            child: Text(
+              'Pantau kabar gunung dan temukan bantuan di desamu.',
+              style: AppTextStyles.body.copyWith(fontSize: 16),
+            ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          const _PageIndicators(count: 4, activeIndex: 0),
-          const SizedBox(height: AppSpacing.xl),
-          _GetStartedButton(onPressed: onGetStarted),
-          const Spacer(),
         ],
       ),
     );
   }
 }
 
-class _PageIndicators extends StatelessWidget {
-  const _PageIndicators({required this.count, required this.activeIndex});
-
-  final int count;
-  final int activeIndex;
+class _TeraGreeting extends StatefulWidget {
+  const _TeraGreeting();
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (i) {
-        final isActive = i == activeIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 24.0 : 8.0,
-          height: 8.0,
-          decoration: BoxDecoration(
-            color: isActive ? AppColors.accentOrange : AppColors.border,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
-      }),
-    );
-  }
+  State<_TeraGreeting> createState() => _TeraGreetingState();
 }
 
-class _GetStartedButton extends StatelessWidget {
-  const _GetStartedButton({required this.onPressed});
-
-  final VoidCallback onPressed;
+class _TeraGreetingState extends State<_TeraGreeting> {
+  bool _isWaving = false;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.textPrimary,
-          foregroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.button),
+    final assetName = _isWaving ? 'tera-sapa' : 'tera';
+    final animationDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_isWaving)
+          Semantics(
+            liveRegion: true,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceWhite,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text('Hai, aku Tera!', style: AppTextStyles.label),
+              ),
+            ),
           ),
-          elevation: 0,
-        ),
-        child: Text(
-          'Get Started',
-          style: AppTextStyles.label.copyWith(
-            color: AppColors.surface,
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
+        Semantics(
+          toggled: _isWaving,
+          child: IconButton(
+            tooltip: 'Sapa Tera',
+            onPressed: () => setState(() => _isWaving = !_isWaving),
+            icon: AnimatedSwitcher(
+              duration: animationDuration,
+              child: Image.asset(
+                '${OnboardingScreen._assetPath}/$assetName.webp',
+                key: ValueKey(assetName),
+                width: 146,
+                height: 122,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
