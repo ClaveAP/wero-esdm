@@ -25,28 +25,29 @@ class ActiveSosNotifier extends AsyncNotifier<SosEvent?> {
       _pollTimer?.cancel();
     });
 
+    ref.watch(currentUserProvider.select((user) => user?.id));
     final service = ref.watch(operationsServiceProvider);
-    final initial = await service.fetchActiveSos();
-
-    if (initial != null) {
-      _startAdminResolutionWatch(initial.id);
-    }
-
+    final initial = await service.fetchResidentSos();
+    if (initial?.isActive == true) _watchUpdates(service);
     return initial;
   }
 
-  void _startAdminResolutionWatch(String sosId) {
+  void _watchUpdates(OperationsService service) {
     _pollTimer?.cancel();
-    // Poll every 4 seconds to detect when admin or helpers resolve the SOS
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+    var polling = false;
+    _pollTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+      if (polling) return;
+      polling = true;
       try {
-        final service = ref.read(operationsServiceProvider);
-        final latest = await service.fetchActiveSos();
-        if (latest == null || !latest.isActive) {
-          _pollTimer?.cancel();
-          state = const AsyncValue.data(null);
-        }
-      } catch (_) {}
+        final latest = await service.fetchResidentSos();
+        if (!timer.isActive || latest == null) return;
+        state = AsyncValue.data(latest);
+        if (!latest.isActive) timer.cancel();
+      } catch (_) {
+        // Keep the last confirmed status while the server is unreachable.
+      } finally {
+        polling = false;
+      }
     });
   }
 
@@ -59,6 +60,7 @@ class ActiveSosNotifier extends AsyncNotifier<SosEvent?> {
     String? note,
   }) async {
     final service = ref.read(operationsServiceProvider);
+    final previous = state;
     state = const AsyncValue.loading();
     try {
       final created = await service.triggerSos(
@@ -69,32 +71,38 @@ class ActiveSosNotifier extends AsyncNotifier<SosEvent?> {
         note: note,
       );
       state = AsyncValue.data(created);
-      _startAdminResolutionWatch(created.id);
+      _watchUpdates(service);
       return created;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (_) {
+      state = previous;
       rethrow;
     }
   }
 
   /// Cancel active SOS.
   Future<void> cancelSos([String? reason]) async {
-    _pollTimer?.cancel();
     final current = state.asData?.value;
-    if (current == null) return;
+    if (current == null || !current.isActive) return;
     final service = ref.read(operationsServiceProvider);
-    await service.cancelSos(current.id, reason);
-    state = const AsyncValue.data(null);
+    if (await service.cancelSos(current.id, reason)) {
+      await _refreshStatus(service);
+    }
   }
 
   /// Resolve active SOS.
   Future<void> resolveSos([String? note]) async {
-    _pollTimer?.cancel();
     final current = state.asData?.value;
-    if (current == null) return;
+    if (current == null || !current.isActive) return;
     final service = ref.read(operationsServiceProvider);
-    await service.resolveSos(current.id, note);
-    state = const AsyncValue.data(null);
+    if (await service.resolveSos(current.id, note)) {
+      await _refreshStatus(service);
+    }
+  }
+
+  Future<void> _refreshStatus(OperationsService service) async {
+    final latest = await service.fetchResidentSos();
+    state = AsyncValue.data(latest);
+    if (latest?.isActive == false) _pollTimer?.cancel();
   }
 }
 

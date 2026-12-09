@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/errors/app_exceptions.dart';
@@ -26,6 +29,17 @@ class OperationsService {
     }
 
     try {
+      final active = await fetchResidentSos(activeOnly: true);
+      if (active != null) return active;
+    } on TimeoutException catch (error) {
+      throw NetworkException('SOS belum terkirim. Periksa koneksi, lalu coba lagi.', error);
+    } on http.ClientException catch (error) {
+      throw NetworkException('SOS belum terkirim. Periksa koneksi, lalu coba lagi.', error);
+    } catch (_) {
+      throw const ServerException('SOS belum terkirim. Layanan SOS tidak dapat dihubungi.');
+    }
+
+    try {
       final res = await client.rpc(
         'trigger_sos_event',
         params: {
@@ -35,7 +49,7 @@ class OperationsService {
           'p_accuracy_m': accuracyM,
           'p_note': note?.trim(),
         },
-      );
+      ).timeout(const Duration(seconds: 12));
       return res is Map<String, dynamic>
           ? SosEvent.fromJson(res)
           : SosEvent(
@@ -50,13 +64,19 @@ class OperationsService {
             );
     } on PostgrestException catch (e) {
       if (e.code == '23505') {
+        final active = await fetchResidentSos(activeOnly: true);
+        if (active != null) return active;
         throw const ValidationException(
           'Anda sudah memiliki permintaan bantuan SOS yang masih aktif.',
         );
       }
       throw ServerException('Gagal mengaktifkan SOS: ${e.message}', e);
-    } catch (e) {
-      throw ServerException('Gagal mengaktifkan SOS: $e', e);
+    } on TimeoutException catch (error) {
+      throw NetworkException('Pengiriman SOS belum terkonfirmasi.', error);
+    } on http.ClientException catch (error) {
+      throw NetworkException('SOS belum terkonfirmasi. Periksa koneksi, lalu coba lagi.', error);
+    } catch (_) {
+      throw const ServerException('Pengiriman SOS belum terkonfirmasi.');
     }
   }
 
@@ -90,27 +110,28 @@ class OperationsService {
     }
   }
 
-  /// Check if the currently signed in user has an active SOS event.
-  Future<SosEvent?> fetchActiveSos() async {
+  /// Read the resident's latest SOS, including updates visible to its owner.
+  Future<SosEvent?> fetchResidentSos({bool activeOnly = false}) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null) return null;
 
-    try {
-      final res = await client
-          .from('sos_events')
-          .select(
-            'id, victim_id, mode, status, stage, note, accuracy_m, created_at',
-          )
-          .eq('victim_id', user.id)
-          .inFilter('status', ['ACTIVE', 'CLAIMED'])
-          .maybeSingle();
-
-      if (res == null) return null;
-      return SosEvent.fromJson(res);
-    } catch (e) {
-      return null;
+    var query = client
+        .from('sos_events')
+        .select(
+          'id, victim_id, mode, status, stage, note, created_at, resolved_at, '
+          'responder_claims(status)',
+        )
+        .eq('victim_id', user.id);
+    if (activeOnly) {
+      query = query.inFilter('status', ['ACTIVE', 'CLAIMED']);
     }
+    final row = await query
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 10));
+    return row == null ? null : SosEvent.fromJson(row);
   }
 
   /// Fetch published disaster event warnings (BMKG / BNPB).

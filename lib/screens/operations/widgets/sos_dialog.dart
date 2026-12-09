@@ -1,172 +1,138 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_exceptions.dart';
+import '../../../core/providers/operations_providers.dart';
+import '../../../services/location_service.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_spacing.dart';
-import '../../../theme/app_text_styles.dart';
 
-/// Result data from the SOS confirmation dialog.
-class SosDialogResult {
-  const SosDialogResult({required this.mode, this.note});
-
-  final String mode;
-  final String? note;
-}
-
-/// Modal dialog allowing the user to select SOS broadcast mode and optional note.
-class SosConfirmationDialog extends StatefulWidget {
-  const SosConfirmationDialog({super.key, required this.location});
-
-  final LatLng location;
-
-  static Future<SosDialogResult?> show(
-    BuildContext context, {
-    required LatLng location,
-  }) {
-    return showDialog<SosDialogResult>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => SosConfirmationDialog(location: location),
-    );
-  }
+class SosConfirmationDialog extends ConsumerStatefulWidget {
+  const SosConfirmationDialog({super.key});
 
   @override
-  State<SosConfirmationDialog> createState() => _SosConfirmationDialogState();
+  ConsumerState<SosConfirmationDialog> createState() =>
+      _SosConfirmationDialogState();
 }
 
-class _SosConfirmationDialogState extends State<SosConfirmationDialog> {
-  String _mode = 'PUBLIC';
-  final _noteController = TextEditingController();
+class _SosConfirmationDialogState extends ConsumerState<SosConfirmationDialog> {
+  static const _needs = [
+    'Kendaraan aksesibel',
+    'Pendamping evakuasi',
+    'Transportasi keluarga',
+  ];
+
+  final _landmark = TextEditingController();
+  String? _need;
+  String? _message;
+  bool _sending = false;
 
   @override
   void dispose() {
-    _noteController.dispose();
+    _landmark.dispose();
     super.dispose();
   }
 
-  Widget _buildModeOption({required String mode, required String label}) {
-    final isSelected = _mode == mode;
-    return InkWell(
-      onTap: () => setState(() => _mode = mode),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Icon(
-              isSelected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              color: isSelected ? AppColors.chartRed : AppColors.textSecondary,
-              size: 20,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(child: Text(label)),
-          ],
-        ),
-      ),
-    );
+  Future<void> _send() async {
+    if (_sending) return;
+    final landmark = _landmark.text.trim();
+    final need = _need;
+    setState(() {
+      _sending = true;
+      _message = null;
+    });
+
+    final notifier = ref.read(activeSosProvider.notifier);
+    var locating = true;
+    try {
+      final position = await const LocationService().determineGpsPosition();
+      locating = false;
+      if (!mounted) return;
+      final note = [
+        if (landmark.isNotEmpty) 'Patokan penjemputan: $landmark',
+        if (need != null) 'Jenis bantuan: $need',
+      ].join('\n');
+      await notifier.triggerSos(
+        mode: 'PRIVATE',
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyM: position.accuracy,
+        note: note.isEmpty ? null : note,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _message = locating
+            ? 'SOS belum terkirim. Aktifkan dan izinkan lokasi, lalu coba lagi.'
+            : switch (error) {
+                AppAuthException() =>
+                  'SOS belum terkirim. Masuk ke akun Wero, lalu coba lagi.',
+                NetworkException(:final message) => message,
+                ServerException(:final message) => message,
+                _ => 'SOS belum terkonfirmasi. Coba lagi.',
+              };
+      });
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      title: Row(
-        children: [
-          const Icon(Icons.warning_amber_rounded, color: AppColors.chartRed),
-          const SizedBox(width: AppSpacing.sm),
-          Text('Konfirmasi Bantuan Darurat', style: AppTextStyles.sectionTitle),
-        ],
-      ),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_sending,
+    child: AlertDialog(
+      scrollable: true,
+      title: const Text('Konfirmasi SOS'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: AppColors.chartGreen.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-              border: Border.all(
-                color: AppColors.chartGreen.withValues(alpha: 0.3),
+          const Text('Wero akan memakai lokasi perangkat saat SOS dikirim.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _landmark,
+            enabled: !_sending,
+            maxLength: 120,
+            decoration: const InputDecoration(
+              labelText: 'Patokan penjemputan (opsional)',
+              hintText: 'Misalnya di depan balai dusun',
+            ),
+          ),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: '',
+            decoration: const InputDecoration(
+              labelText: 'Jenis bantuan (opsional)',
+            ),
+            items: [
+              const DropdownMenuItem(value: '', child: Text('Lewati')),
+              for (final need in _needs)
+                DropdownMenuItem(value: need, child: Text(need)),
+            ],
+            onChanged: _sending
+                ? null
+                : (value) => setState(() => _need = value == '' ? null : value),
+          ),
+          if (_message case final message?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(message, style: const TextStyle(color: AppColors.awas)),
               ),
             ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.my_location_rounded,
-                  size: 15,
-                  color: AppColors.chartGreen,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    'GPS Terkunci: ${widget.location.latitude.toStringAsFixed(4)}, ${widget.location.longitude.toStringAsFixed(4)}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.chartGreen,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            'Pilih mode penyebaran sinyal darurat:',
-            style: AppTextStyles.caption,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _buildModeOption(
-            mode: 'PUBLIC',
-            label: 'Publik (Relawan & Posko Sekitar)',
-          ),
-          _buildModeOption(
-            mode: 'PRIVATE',
-            label: 'Privat (Hanya Kontak Tepercaya)',
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _noteController,
-            maxLength: 250,
-            decoration: const InputDecoration(
-              hintText: 'Kondisi darurat singkat (cth: Terjebak air naik)',
-              border: OutlineInputBorder(),
-            ),
-          ),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, null),
+          onPressed: _sending ? null : () => Navigator.pop(context),
           child: const Text('Batal'),
         ),
-        ElevatedButton(
-          onPressed: () {
-            final trimmedNote = _noteController.text.trim();
-            Navigator.pop(
-              context,
-              SosDialogResult(
-                mode: _mode,
-                note: trimmedNote.isEmpty ? null : trimmedNote,
-              ),
-            );
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.chartRed,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-          ),
-          child: const Text(
-            'AKTIFKAN SOS',
-            style: TextStyle(color: Colors.white),
-          ),
+        FilledButton(
+          onPressed: _sending ? null : _send,
+          style: FilledButton.styleFrom(backgroundColor: AppColors.awas),
+          child: Text(_sending ? 'Memproses…' : 'Kirim SOS'),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

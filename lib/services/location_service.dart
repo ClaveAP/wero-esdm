@@ -7,6 +7,11 @@ class LocationService {
 
   /// Retrieve device's current GPS / browser coordinates.
   Future<LatLng> determinePosition() async {
+    final position = await determineGpsPosition();
+    return LatLng(position.latitude, position.longitude);
+  }
+
+  Future<Position> determineGpsPosition() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       throw Exception('Layanan lokasi (GPS) pada perangkat belum aktif.');
@@ -26,14 +31,12 @@ class LocationService {
       );
     }
 
-    final pos = await Geolocator.getCurrentPosition(
+    return Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
         timeLimit: Duration(seconds: 12),
       ),
     );
-
-    return LatLng(pos.latitude, pos.longitude);
   }
 
   /// Safely attempts to fetch current device position without throwing exceptions.

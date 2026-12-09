@@ -73,7 +73,7 @@ class _AppHeaderState extends ConsumerState<AppHeader>
   @override
   Widget build(BuildContext context) {
     final activeSos = ref.watch(activeSosProvider).asData?.value;
-    final isSosActive = activeSos != null;
+    final isSosActive = activeSos != null && activeSos.isActive;
 
     if (isSosActive) {
       if (!_pulseController.isAnimating) {

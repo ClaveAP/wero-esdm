@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../core/providers/auth_providers.dart';
 import '../core/providers/community_providers.dart';
-import '../core/providers/operations_providers.dart';
 import '../routing/app_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -41,7 +40,6 @@ class ActivityScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(recentLocalPostsProvider);
-            ref.invalidate(activeSosProvider);
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -61,6 +59,8 @@ class ActivityScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
+              const SosButton(),
+              const SizedBox(height: AppSpacing.base),
               const ConditionSummaryBanner(),
               const SizedBox(height: AppSpacing.xl),
               Text('Peta dan bantuan', style: AppTextStyles.sectionTitle),
@@ -73,31 +73,6 @@ class ActivityScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.evacuation),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Material(
-                color: const Color(0xFFFFE0CC),
-                borderRadius: BorderRadius.circular(16),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.base),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Minta bantuan', style: AppTextStyles.cardTitle),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'Tahan tombol SOS untuk membuka konfirmasi.',
-                              style: AppTextStyles.bodySecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SosButton(),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: AppSpacing.lg),
               const QuickAccessBar(),
               const SizedBox(height: AppSpacing.xl),

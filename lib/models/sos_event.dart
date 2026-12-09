@@ -6,6 +6,7 @@ final class SosEvent {
     required this.mode,
     required this.status,
     this.stage = 1,
+    this.responderStatuses = const [],
     this.note,
     this.latitude,
     this.longitude,
@@ -20,6 +21,7 @@ final class SosEvent {
   final String
   status; // 'ACTIVE' | 'CLAIMED' | 'RESOLVED' | 'CANCELLED' | 'EXPIRED'
   final int stage;
+  final List<String> responderStatuses;
   final String? note;
   final double? latitude;
   final double? longitude;
@@ -31,6 +33,21 @@ final class SosEvent {
   bool get isClaimed => status == 'CLAIMED';
   bool get isPublic => mode == 'PUBLIC';
 
+  String get residentStatus {
+    switch (status) {
+      case 'RESOLVED':
+        return 'Bantuan selesai';
+      case 'CANCELLED':
+        return 'SOS dibatalkan';
+      case 'EXPIRED':
+        return 'SOS kedaluwarsa';
+    }
+    if (responderStatuses.contains('ARRIVED')) return 'Relawan sudah tiba';
+    if (responderStatuses.contains('EN_ROUTE')) return 'Relawan sudah berangkat';
+    if (isClaimed) return 'Relawan menerima tugas';
+    return 'SOS tercatat di sistem';
+  }
+
   factory SosEvent.fromJson(Map<String, dynamic> json) {
     return SosEvent(
       id: json['id'] as String,
@@ -38,6 +55,11 @@ final class SosEvent {
       mode: (json['mode'] as String?) ?? 'PUBLIC',
       status: (json['status'] as String?) ?? 'ACTIVE',
       stage: (json['stage'] as num?)?.toInt() ?? 1,
+      responderStatuses: [
+        for (final claim in json['responder_claims'] as List? ?? const [])
+          if (claim is Map && claim['status'] is String)
+            claim['status'] as String,
+      ],
       note: json['note'] as String?,
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
