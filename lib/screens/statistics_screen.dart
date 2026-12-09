@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_header.dart';
+import '../widgets/app_feedback.dart';
 import 'operations/widgets/bmkg_alert_detail_sheet.dart';
 import 'operations/widgets/disaster_history_tile.dart';
 import 'operations/widgets/disaster_summary_tiles.dart';
@@ -137,18 +138,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                   }).toList(),
                 );
               },
-              loading: () => const Padding(
-                padding: EdgeInsets.all(AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              loading: () => const AppFeedbackCard(
+                kind: AppFeedbackKind.loading,
+                title: 'Memuat riwayat gempa',
+                message: 'Mengambil pembaruan BMKG yang tersedia.',
+                compact: true,
               ),
-              error: (_, _) => Padding(
-                padding: const EdgeInsets.all(AppSpacing.base),
-                child: Center(
-                  child: Text(
-                    'Gagal memuat riwayat gempa BMKG',
-                    style: AppTextStyles.caption,
-                  ),
-                ),
+              error: (_, _) => AppFeedbackCard(
+                kind: AppFeedbackKind.error,
+                title: 'Riwayat belum dapat dimuat',
+                message: 'Coba lagi untuk mengambil data dari BMKG.',
+                onRetry: () => ref.invalidate(recentBmkgQuakesProvider),
+                compact: true,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

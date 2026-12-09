@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_bottom_navigation.dart';
+import '../../widgets/app_feedback.dart';
 import '../../widgets/app_header.dart';
 import 'widgets/profile_edit_dialogs.dart';
 
@@ -27,18 +28,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _isSaving = false;
-
-  void _onNavTap(int index) {
-    if (index == 0) {
-      context.go(AppRoutes.activity);
-    } else if (index == 1) {
-      context.go(AppRoutes.assistant);
-    } else if (index == 2) {
-      context.go(AppRoutes.community);
-    } else if (index == 3) {
-      return;
-    }
-  }
 
   Future<void> _changeRegion(List<Region> regions, UserProfile? profile) async {
     final sel = await ProfileEditDialogs.pickRegion(
@@ -139,9 +128,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Center(
-              child: Text('Gagal memuat profil', style: AppTextStyles.caption),
+            loading: () => const AppFeedbackCard(
+              kind: AppFeedbackKind.loading,
+              title: 'Memuat profil',
+              message: 'Mengambil nama dan wilayah pantauan.',
+              compact: true,
+            ),
+            error: (_, _) => AppFeedbackCard(
+              kind: AppFeedbackKind.error,
+              title: 'Profil belum dapat dimuat',
+              message: 'Coba lagi untuk mengambil data akun.',
+              onRetry: () => ref.invalidate(userProfileProvider),
+              compact: true,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -181,9 +179,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: user != null ? () => _changeRegion(regions, p) : null,
               );
             },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) =>
-                Text('Gagal memuat wilayah: $e', style: AppTextStyles.caption),
+            loading: () => const AppFeedbackCard(
+              kind: AppFeedbackKind.loading,
+              title: 'Memuat wilayah',
+              message: 'Mengambil daftar wilayah pantauan.',
+              compact: true,
+            ),
+            error: (_, _) => AppFeedbackCard(
+              kind: AppFeedbackKind.error,
+              title: 'Wilayah belum dapat dimuat',
+              message: 'Periksa koneksi lalu coba lagi.',
+              onRetry: () => ref.invalidate(regionsListProvider),
+              compact: true,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text('Keselamatan Keluarga', style: AppTextStyles.sectionTitle),
@@ -239,10 +247,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 3,
-        onTap: _onNavTap,
-      ),
+      bottomNavigationBar: const AppBottomNavigation(currentTab: AtlasTab.profile),
     );
   }
 }

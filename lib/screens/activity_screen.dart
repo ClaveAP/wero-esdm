@@ -8,115 +8,180 @@ import '../core/providers/operations_providers.dart';
 import '../routing/app_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
 import '../widgets/app_bottom_navigation.dart';
 import '../widgets/app_header.dart';
-import '../widgets/contour_wave_background.dart';
 import 'activity/widgets/condition_summary_banner.dart';
 import 'activity/widgets/local_community_section.dart';
 import 'activity/widgets/quick_access_bar.dart';
 import 'operations/widgets/sos_button.dart';
 
-/// Activity Discovery & Operations dashboard screen.
-class ActivityScreen extends ConsumerStatefulWidget {
+/// Atlas landing screen for residents.
+class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key});
 
   static const routeName = '/activity';
 
   @override
-  ConsumerState<ActivityScreen> createState() => _ActivityScreenState();
-}
-
-class _ActivityScreenState extends ConsumerState<ActivityScreen> {
-  void _onNavTap(int index) {
-    if (index == 0) return;
-    if (index == 1) {
-      context.go(AppRoutes.assistant);
-      return;
-    }
-    if (index == 2) {
-      context.go(AppRoutes.community);
-      return;
-    }
-    if (index == 3) {
-      context.go(AppRoutes.profile);
-      return;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider).asData?.value;
     final regions = ref.watch(regionsListProvider).asData?.value;
     final regionName =
-        regions?.where((r) => r.id == profile?.regionId).firstOrNull?.name ??
+        regions?.where((region) => region.id == profile?.regionId).firstOrNull?.name ??
         profile?.regionName;
-    final recentPostsAsync = ref.watch(recentLocalPostsProvider);
-
-    final titleCity = regionName != null && regionName.isNotEmpty
-        ? regionName
-        : 'Lokal';
+    final recentPosts = ref.watch(recentLocalPostsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       appBar: AppHeader(showBackButton: Navigator.canPop(context)),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Background garis kontur gelombang yang merata dari atas sampai bawah
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: ContourWaveBackground(variant: ContourVariant.home),
-            ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(recentLocalPostsProvider);
+            ref.invalidate(activeSosProvider);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.pagePadding),
+            children: [
+              Semantics(
+                header: true,
+                child: Text('Beranda', style: AppTextStyles.display),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => context.go(AppRoutes.profile),
+                  icon: const Icon(Icons.place_outlined, size: 18),
+                  label: Text(regionName ?? 'Atur wilayah di Profil'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const ConditionSummaryBanner(),
+              const SizedBox(height: AppSpacing.xl),
+              Text('Peta dan bantuan', style: AppTextStyles.sectionTitle),
+              const SizedBox(height: AppSpacing.sm),
+              _AtlasShortcut(
+                title: 'Peta evakuasi',
+                subtitle: 'Titik kumpul, posko, dan peta offline',
+                icon: Icons.map_outlined,
+                background: const Color(0xFFDCE5EF),
+                onTap: () => context.push(AppRoutes.evacuation),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Material(
+                color: const Color(0xFFFFE0CC),
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.base),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Minta bantuan', style: AppTextStyles.cardTitle),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Tahan tombol SOS untuk membuka konfirmasi.',
+                              style: AppTextStyles.bodySecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SosButton(),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const QuickAccessBar(),
+              const SizedBox(height: AppSpacing.xl),
+              LocalCommunitySection(
+                cityName: regionName ?? 'Lokal',
+                postsAsync: recentPosts,
+                onRetry: () => ref.invalidate(recentLocalPostsProvider),
+              ),
+            ],
           ),
-          RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(recentLocalPostsProvider);
-              ref.invalidate(activeSosProvider);
-            },
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                // 1. Banner Ringkasan Kondisi (Panjang mentok lebar hp, margin tipis)
-                const Padding(
-                  padding: EdgeInsets.only(
-                    top: AppSpacing.sm,
-                    bottom: AppSpacing.xs,
-                  ),
-                  child: ConditionSummaryBanner(),
-                ),
-
-                // 2. Quick Access (Kerabat & Panduan)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.pagePadding,
-                    AppSpacing.xs,
-                    AppSpacing.pagePadding,
-                    AppSpacing.xs,
-                  ),
-                  child: QuickAccessBar(),
-                ),
-                // Konten komunitas lokal
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pagePadding,
-                    AppSpacing.md,
-                    AppSpacing.pagePadding,
-                    80, // room for FAB
-                  ),
-                  child: LocalCommunitySection(
-                    cityName: titleCity,
-                    postsAsync: recentPostsAsync,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
-      floatingActionButton: const SosButton(),
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 0,
-        onTap: _onNavTap,
+      bottomNavigationBar: const AppBottomNavigation(currentTab: AtlasTab.home),
+      floatingActionButton: _TeraAssistantButton(
+        onPressed: () => context.push(AppRoutes.assistant),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+}
+
+class _TeraAssistantButton extends StatelessWidget {
+  const _TeraAssistantButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FloatingActionButton.extended(
+      heroTag: 'tera-assistant',
+      onPressed: onPressed,
+      backgroundColor: AppColors.primaryNavy,
+      foregroundColor: AppColors.surfaceWhite,
+      elevation: 4,
+      icon: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.asset(
+          'assets/images/atlas/tera-sapa.webp',
+          width: 36,
+          height: 36,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+      ),
+      label: Text(
+        'Tanya Tera',
+        style: AppTextStyles.label.copyWith(
+          color: AppColors.surfaceWhite,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _AtlasShortcut extends StatelessWidget {
+  const _AtlasShortcut({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.background,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color background;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.borderNeutral),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: Icon(icon, color: AppColors.primaryNavy),
+        title: Text(title, style: AppTextStyles.cardTitle),
+        subtitle: Text(subtitle, style: AppTextStyles.bodySecondary),
+        trailing: const Icon(Icons.chevron_right_rounded),
       ),
     );
   }

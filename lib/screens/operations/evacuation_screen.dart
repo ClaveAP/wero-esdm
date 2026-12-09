@@ -20,7 +20,9 @@ import 'widgets/facility_card.dart';
 import 'widgets/facility_detail_sheet.dart';
 import 'widgets/offline_map_download_dialog.dart';
 import 'widgets/volunteer_sos_detail_sheet.dart';
+import '../../widgets/app_bottom_navigation.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/app_feedback.dart';
 
 /// Screen listing verified evacuation shelters and health facilities with search, filters, and map toggle.
 class EvacuationScreen extends ConsumerStatefulWidget {
@@ -145,6 +147,7 @@ class _EvacuationScreenState extends ConsumerState<EvacuationScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
+      bottomNavigationBar: const AppBottomNavigation(currentTab: AtlasTab.map),
       appBar: AppHeader(
         title: 'Maps',
         actions: [
@@ -243,11 +246,24 @@ class _EvacuationScreenState extends ConsumerState<EvacuationScreen> {
                           _showOfflineDownloadDialog(points),
                     )
                   : _buildList(points),
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.textPrimary),
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.base),
+                child: AppFeedbackCard(
+                  kind: AppFeedbackKind.loading,
+                  title: 'Memuat peta wilayah',
+                  message: 'Mencari posko dan titik kumpul terdekat.',
+                  compact: true,
+                ),
               ),
-              error: (e, _) => Center(
-                child: Text('Gagal: $e', style: AppTextStyles.caption),
+              error: (_, _) => Padding(
+                padding: const EdgeInsets.all(AppSpacing.base),
+                child: AppFeedbackCard(
+                  kind: AppFeedbackKind.offline,
+                  title: 'Peta belum bisa dimuat',
+                  message: 'Coba lagi saat jaringan tersedia.',
+                  onRetry: () => ref.invalidate(evacuationPointsProvider(query)),
+                  compact: true,
+                ),
               ),
             ),
           ),
@@ -258,21 +274,13 @@ class _EvacuationScreenState extends ConsumerState<EvacuationScreen> {
 
   Widget _buildList(List<EvacuationPoint> points) {
     if (points.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.location_off_outlined,
-              size: 48,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Tidak ada titik evakuasi yang sesuai',
-              style: AppTextStyles.sectionTitle,
-            ),
-          ],
+      return const Padding(
+        padding: EdgeInsets.all(AppSpacing.base),
+        child: AppFeedbackCard(
+          kind: AppFeedbackKind.empty,
+          title: 'Belum ada titik yang cocok',
+          message: 'Coba ubah kata pencarian atau filter fasilitas.',
+          compact: true,
         ),
       );
     }

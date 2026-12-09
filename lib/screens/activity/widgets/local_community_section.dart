@@ -7,6 +7,7 @@ import '../../../routing/app_router.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_spacing.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/app_feedback.dart';
 import '../../community/widgets/post_card.dart';
 
 /// Section showing the 3 latest local community posts and a View All button.
@@ -15,10 +16,12 @@ class LocalCommunitySection extends StatelessWidget {
     super.key,
     required this.cityName,
     required this.postsAsync,
+    required this.onRetry,
   });
 
   final String cityName;
   final AsyncValue<List<CommunityPost>> postsAsync;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -55,18 +58,18 @@ class LocalCommunitySection extends StatelessWidget {
         const SizedBox(height: AppSpacing.base),
         postsAsync.when(
           data: (posts) => _buildPostList(context, posts),
-          loading: () => const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: CircularProgressIndicator(),
-            ),
+          loading: () => const AppFeedbackCard(
+            kind: AppFeedbackKind.loading,
+            title: 'Memuat kabar warga',
+            message: 'Mencari laporan terbaru di wilayah ini.',
+            compact: true,
           ),
-          error: (err, _) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Text(
-              'Gagal memuat berita komunitas: $err',
-              style: AppTextStyles.caption.copyWith(color: AppColors.chartRed),
-            ),
+          error: (_, _) => AppFeedbackCard(
+            kind: AppFeedbackKind.error,
+            title: 'Kabar warga belum dapat dimuat',
+            message: 'Periksa koneksi lalu coba lagi.',
+            onRetry: onRetry,
+            compact: true,
           ),
         ),
         const SizedBox(height: AppSpacing.base),

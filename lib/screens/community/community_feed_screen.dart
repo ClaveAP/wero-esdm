@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_bottom_navigation.dart';
+import '../../widgets/app_feedback.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/contour_wave_background.dart';
 import 'widgets/community_filter_sheet.dart';
@@ -39,13 +40,6 @@ class _CommunityFeedScreenState extends ConsumerState<CommunityFeedScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _onBottomNavTap(int index) {
-    if (index == 0) context.go(AppRoutes.activity);
-    if (index == 1) context.go(AppRoutes.assistant);
-    if (index == 2) return; // already here
-    if (index == 3) context.go(AppRoutes.profile);
   }
 
   @override
@@ -86,10 +80,7 @@ class _CommunityFeedScreenState extends ConsumerState<CommunityFeedScreen> {
         icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
         label: const Text('Tulis Post', style: TextStyle(color: Colors.white)),
       ),
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 2,
-        onTap: _onBottomNavTap,
-      ),
+      bottomNavigationBar: const AppBottomNavigation(currentTab: AtlasTab.community),
     );
   }
 
@@ -206,8 +197,40 @@ class _CommunityFeedScreenState extends ConsumerState<CommunityFeedScreen> {
     }
 
     if (state.isLoading && state.posts.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryNavy),
+      return const Padding(
+        padding: EdgeInsets.all(AppSpacing.pagePadding),
+        child: AppFeedbackCard(
+          kind: AppFeedbackKind.loading,
+          title: 'Memuat kabar warga',
+          message: 'Mengambil laporan terbaru dari komunitas.',
+          compact: true,
+        ),
+      );
+    }
+
+    if (state.errorMessage != null && state.posts.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => ref.read(communityFeedProvider.notifier).refresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.pagePadding),
+          children: [
+            const SizedBox(height: AppSpacing.xxl),
+            AppFeedbackCard(
+              kind: state.isOffline
+                  ? AppFeedbackKind.offline
+                  : AppFeedbackKind.error,
+              title: state.isOffline
+                  ? 'Kabar tersimpan belum tersedia'
+                  : 'Kabar warga belum dapat dimuat',
+              message: state.isOffline
+                  ? 'Tarik layar ke bawah saat jaringan kembali untuk memperbarui komunitas.'
+                  : 'Tarik layar ke bawah atau tekan Coba lagi.',
+              onRetry: () => ref.read(communityFeedProvider.notifier).refresh(),
+              compact: true,
+            ),
+          ],
+        ),
       );
     }
 
@@ -215,27 +238,16 @@ class _CommunityFeedScreenState extends ConsumerState<CommunityFeedScreen> {
       return RefreshIndicator(
         onRefresh: () => ref.read(communityFeedProvider.notifier).refresh(),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const SizedBox(height: 80),
-            Center(
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.inbox_outlined,
-                    size: 48,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Belum ada postingan',
-                    style: AppTextStyles.sectionTitle,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Jadilah yang pertama berbagi informasi!',
-                    style: AppTextStyles.caption,
-                  ),
-                ],
+            const SizedBox(height: AppSpacing.xxl),
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.pagePadding),
+              child: AppFeedbackCard(
+                kind: AppFeedbackKind.empty,
+                title: 'Belum ada kabar warga',
+                message: 'Jadilah yang pertama berbagi situasi di lingkunganmu.',
+                compact: true,
               ),
             ),
           ],

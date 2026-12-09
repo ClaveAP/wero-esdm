@@ -11,21 +11,26 @@ import '../screens/auth/login_screen.dart';
 import '../screens/community/community_feed_screen.dart';
 import '../screens/community/create_post_screen.dart';
 import '../screens/community/post_detail_screen.dart';
+import '../screens/explore_screen.dart';
 import '../screens/family/family_screen.dart';
 import '../screens/guides/emergency_guide_detail_screen.dart';
 import '../screens/guides/emergency_guides_screen.dart';
 import '../screens/moderation/moderation_screen.dart';
+import '../screens/onboarding_region_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/operations/bmkg_quakes_screen.dart';
 import '../screens/operations/evacuation_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/statistics_screen.dart';
+import '../screens/system/app_state_screen.dart';
 
 /// Central route paths used throughout the application.
 abstract final class AppRoutes {
   static const String onboarding = '/';
+  static const String onboardingRegion = '/onboarding/region';
   static const String activity = '/activity';
   static const String statistics = '/statistics';
+  static const String explore = '/explore';
   static const String community = '/community';
   static const String createPost = '/community/create';
   static const String postDetail = '/community/detail';
@@ -38,6 +43,7 @@ abstract final class AppRoutes {
   static const String family = '/family';
   static const String moderation = '/moderation';
   static const String bmkgQuakes = '/bmkg-quakes';
+  static const String connectionLost = '/connection-lost';
 }
 
 /// Notifier listening to auth changes to refresh GoRouter dynamically.
@@ -61,20 +67,22 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: notifier,
     initialLocation: ref.read(currentUserProvider) != null
         ? AppRoutes.activity
-        : AppRoutes.login,
+        : AppRoutes.onboarding,
     debugLogDiagnostics: false,
     redirect: (context, state) {
       final user = ref.read(currentUserProvider);
       final isAuth = user != null;
       final isLoginRoute = state.matchedLocation == AppRoutes.login;
+      final isOnboardingRoute =
+          state.matchedLocation == AppRoutes.onboarding ||
+          state.matchedLocation == AppRoutes.onboardingRegion;
 
-      // Strictly redirect unauthenticated users to the login screen
-      if (!isAuth && !isLoginRoute) {
+      // Keep application routes behind sign-in while allowing the welcome screen.
+      if (!isAuth && !isLoginRoute && !isOnboardingRoute) {
         return AppRoutes.login;
       }
 
-      // If authenticated and visiting login route, redirect to main activity
-      if (isAuth && isLoginRoute) {
+      if (isAuth && (isLoginRoute || isOnboardingRoute)) {
         return AppRoutes.activity;
       }
 
@@ -84,6 +92,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboardingRegion,
+        builder: (context, state) => const OnboardingRegionScreen(),
       ),
       GoRoute(
         path: AppRoutes.activity,
@@ -96,6 +108,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.statistics,
         builder: (context, state) => const StatisticsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.explore,
+        builder: (context, state) => const ExploreScreen(),
       ),
       GoRoute(
         path: AppRoutes.community,
@@ -156,10 +172,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.bmkgQuakes,
         builder: (context, state) => const BmkgQuakesScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.connectionLost,
+        builder: (context, state) => AppStateScreen(
+          state: AppSystemState.connectionLost,
+          onRetry: state.extra is VoidCallback
+              ? state.extra as VoidCallback
+              : null,
+        ),
+      ),
     ],
 
-    errorBuilder: (context, state) => Scaffold(
-      body: Center(child: Text('Halaman tidak ditemukan: ${state.uri}')),
+    errorBuilder: (context, state) => const AppStateScreen(
+      state: AppSystemState.notFound,
     ),
   );
 });

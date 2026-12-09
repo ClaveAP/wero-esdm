@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/providers/ai_assistant_providers.dart';
-import '../../routing/app_router.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -31,13 +29,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onBottomNavTap(int index) {
-    if (index == 0) context.go(AppRoutes.activity);
-    if (index == 1) return; // already here
-    if (index == 2) context.go(AppRoutes.community);
-    if (index == 3) context.go(AppRoutes.profile);
   }
 
   void _scrollToBottom() {
@@ -121,10 +112,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 1,
-        onTap: _onBottomNavTap,
-      ),
+      bottomNavigationBar: const AppBottomNavigation(),
     );
   }
 
